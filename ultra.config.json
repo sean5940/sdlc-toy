@@ -1,0 +1,52 @@
+{
+  "_note": "sdlc-toy 장난감 저장소의 ultra 설정이다. ai-config scripts/ultra/ultra.config.example.json 을 복사해 2026-10-08 사용자 결정대로 바꿨다. gates 는 flutter analyze 와 flutter test 둘이다(flutter create 최소 앱에 custom_lint 가 없어 템플릿의 dart run custom_lint 를 뺐다). effort 는 high 다. 나머지 값과 각 키의 뜻은 템플릿의 _note 를 따른다.",
+  "format": [
+    "dart format {files:*.dart,!*.g.dart,!*.freezed.dart}"
+  ],
+  "test_report": ".dart_tool/ultra-test-report.json",
+  "gates": [
+    "flutter analyze",
+    "flutter test --file-reporter json:.dart_tool/ultra-test-report.json"
+  ],
+  "allowlist": [
+    "Read", "Edit", "Write", "MultiEdit", "Grep", "Glob",
+    "mcp__qmd__query", "mcp__qmd__get",
+    "mcp__graphify__get_neighbors", "mcp__graphify__query_graph",
+    "Bash(git add:*)", "Bash(git commit:*)", "Bash(git status:*)",
+    "Bash(git diff:*)", "Bash(git log:*)", "Bash(git checkout -b:*)",
+    "Bash(git rm:*)", "Bash(git ls-remote:*)",
+    "Bash(git fetch:*)", "Bash(git worktree:*)", "Bash(git push:*)",
+    "Bash(gh pr create:*)", "Bash(gh pr list:*)", "Bash(gh pr edit:*)",
+    "Bash(flutter analyze:*)", "Bash(flutter test:*)", "Bash(flutter pub:*)",
+    "Bash(dart format:*)", "Bash(dart fix:*)", "Bash(dart run build_runner:*)", "Bash(dart analyze:*)",
+    "Bash(python3 ~/.ai-config/scripts/task_claim.py ready:*)",
+    "Bash(python3 ~/.ai-config/scripts/task_claim.py claim:*)",
+    "Bash(bash ~/.ai-config/scripts/ultra/gate_verify.sh:*)",
+    "Bash(python3 ~/.ai-config/scripts/verify_gate_mapping.py:*)",
+    "Bash(python3 ~/.ai-config/scripts/verify_reported_tests.py:*)",
+    "Bash(graphify:*)",
+    "Bash(python3 ~/.ai-config/monitoring/graphify/rebuild.py:*)"
+  ],
+  "deny_examples": [
+    "rm", "git push --force", "git reset --hard",
+    "pubspec.yaml 의존성 편집", "임의 네트워크"
+  ],
+  "worktree_root": ".worktrees/",
+  "all_pr_draft": false,
+  "draft_pr_epics": [],
+  "runtime": "claude",
+  "effort": "high",
+  "codex": {
+    "sandbox": "workspace-write",
+    "network_access": true,
+    "writable_roots": [],
+    "model": null
+  },
+  "parallelism": 2,
+  "max_turns": 400,
+  "breaker": {
+    "per_task_timeout_s": 3600,
+    "consecutive_fail": 3,
+    "max_noprog": 2
+  }
+}
