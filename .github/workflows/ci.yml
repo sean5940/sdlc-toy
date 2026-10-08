@@ -1,0 +1,68 @@
+# ADR-0002 7절의 CIC 셋(CIC-0001 analyze, CIC-0002 test, CIC-0003 acceptance)을 돌린다.
+# acceptance 는 비필수 체크라 브랜치 보호의 필수 체크에 넣지 않는다.
+# analyze·test 명령은 ultra.config.json 의 gates 와 글자 그대로 같아야 한다.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: CIC-0001 analyze
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.5
+          channel: stable
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get
+      - run: flutter analyze
+
+  test:
+    name: CIC-0002 test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.5
+          channel: stable
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get
+      - run: flutter test --exclude-tags acceptance --file-reporter json:.dart_tool/ultra-test-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ultra-test-report
+          path: .dart_tool/ultra-test-report.json
+          # upload-artifact v4.4+ 는 숨김 디렉터리(.dart_tool)를 기본으로 뺀다.
+          include-hidden-files: true
+
+  acceptance:
+    name: CIC-0003 acceptance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.5
+          channel: stable
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get
+      - run: flutter test --tags acceptance --file-reporter json:.dart_tool/ultra-acceptance-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ultra-acceptance-report
+          path: .dart_tool/ultra-acceptance-report.json
+          include-hidden-files: true
