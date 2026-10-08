@@ -3,7 +3,7 @@
 doc-type: task
 template-version: task/v1.0
 created: 2026-10-08
-last-reviewed: 2026-10-08
+last-reviewed: 2026-10-09
 status: todo
 epic-key: toy
 task-id: TASK-0a
@@ -36,11 +36,11 @@ superseded-by: null
   - `lib/counter/counter_controller.dart`(새 파일): `CounterController extends ValueNotifier<int>`, 생성자 `CounterController({int initialValue = 0})`. `increment()` 는 기존 동작(값 + 1)을 그대로 옮긴다. `decrement()`·`reset()` 은 본문이 빈 스텁이다(값을 바꾸지 않고 예외도 던지지 않는다).
   - `lib/counter/counter_screen.dart`(새 파일): `CounterScreen({super.key, this.initialValue = 0})`. State 가 `initState` 에서 컨트롤러를 만들고 `dispose` 에서 `dispose()` 한다. `ValueListenableBuilder<int>` 로 `Text('<value>', key: toy01CounterValue)` 를 그린다. 증가 버튼은 기존 위젯 종류(FloatingActionButton, `Icons.add`, tooltip `Increment`)를 그대로 두고 `key: toy01IncrementButton` 만 단다(ADR-0001 N 절). 감소 버튼은 `key: toy01DecrementButton` 을 단 버튼으로 두고 `onPressed` 는 스텁 `decrement()` 를 부른다. 기존 제목 문구와 안내 문구는 그대로 옮긴다.
   - `lib/main.dart`: `main()` 이 `runApp(const CounterApp())`. `CounterApp` 은 기존 `MyApp` 의 `MaterialApp`(title·theme 그대로)에 `home: CounterScreen()` 이다. `MyApp`·`MyHomePage`·`_MyHomePageState` 는 없앤다.
-  - `test/widget_test.dart`: `MyApp` 을 `CounterApp` 으로만 바꾼다. 시험 이름과 관측 내용은 바꾸지 않는다.
+  - `test/widget_test.dart`: `MyApp` 을 `CounterApp` 으로만 바꾼다. 시험 이름과 관측 내용은 바꾸지 않는다. `acceptance` 태그를 달지 않는다.
 - 명시적 제외 (non-goals):
   - 되돌리기 버튼(`toy01ResetButton` 을 단 위젯)을 그리지 않는다. REQ-toy-001 구현은 TASK-1 몫이다. 스텁 화면에 버튼이 없어야 TASK-0b 의 버튼 존재 확인이 assertion 으로 실패한다.
   - `reset()`·`decrement()` 의 실제 동작. TASK-1 몫이다.
-  - `test/acceptance/` 아래 파일. QA(TASK-0b) 소유다.
+  - `test/acceptance/` 아래 파일과 `dart_test.yaml`. QA(TASK-0b) 소유다.
   - `pubspec.yaml` 의존성 변경. 상태 관리 패키지를 들이지 않는다(ADR-0001 2절).
 - 건드리면 회귀 나는 것 (이미 맞게 도는 코드·설정):
   - 기존 시험 `Counter increments smoke test`(`test/widget_test.dart`). 앱 진입 화면 값 `'0'`, `Icons.add` 탭 뒤 `'1'` 이 그대로 성립해야 한다.
@@ -53,8 +53,8 @@ superseded-by: null
 
 ## 4. 검증 기준
 
-- [ ] V1: `flutter analyze` 가 issue 0 건으로 끝난다(게이트 층 static, CI job `CIC-0001 analyze` 와 같은 명령).
-- [ ] V2: `flutter test --file-reporter json:.dart_tool/ultra-test-report.json` 에서 `test/widget_test.dart` 의 `Counter increments smoke test` 가 pass 다(게이트 층 widget, CI job `CIC-0002 test` 와 같은 명령).
+- [ ] V1: `flutter analyze` 가 issue 0 건으로 끝난다(게이트 층 static, 로컬 게이트 첫 명령이자 CI job `CIC-0001 analyze` 와 같은 명령).
+- [ ] V2: `flutter test --exclude-tags acceptance --file-reporter json:.dart_tool/ultra-test-report.json` 에서 `test/widget_test.dart` 의 `Counter increments smoke test` 가 pass 이고 fail 0 이다(게이트 층 widget, 로컬 게이트 둘째 명령이자 CI job `CIC-0002 test` 와 같은 명령, ADR-0002 7절).
 - [ ] V3: ADR-0001 6절의 공개 심볼이 모두 있다. `lib/ux_keys.dart` 의 `toy01ResetButton`·`toy01CounterValue`·`toy01IncrementButton`·`toy01DecrementButton` 값이 각각 `'ux.toy.01.reset_button'`·`'ux.toy.01.counter_value'`·`'ux.toy.01.increment_button'`·`'ux.toy.01.decrement_button'` 이고, `CounterController`(생성자·`increment`·`decrement`·`reset`), `CounterScreen`(`initialValue` 기본값 0), `CounterApp` 이 6절 경로에 있다. 확인 방법: 아래 V4 의 임시 시험이 이 심볼을 모두 import 해 컴파일된다.
 - [ ] V4: 스텁 경계 확인. 세션 안에서만 돌리고 커밋하지 않는 임시 widget 시험으로 다음을 본다. `MaterialApp(home: CounterScreen(initialValue: 5))` 를 띄우면 `tester.widget<Text>(find.byKey(toy01CounterValue)).data` 가 `'5'` 이고, `find.byKey(toy01ResetButton)` 이 `findsNothing` 이며, `find.byKey(toy01IncrementButton)`·`find.byKey(toy01DecrementButton)` 이 각각 `findsOneWidget` 이고, `CounterController(initialValue: -3)..reset()` 의 `value` 가 `-3`(스텁) 이다. 결과를 PR 본문에 적는다.
 - [ ] V5: `lib/` 와 `test/` 에 `MyApp`·`MyHomePage` 문자열이 0 건이다(`grep -rn "MyApp\|MyHomePage" lib test` 출력 없음).

@@ -10,7 +10,7 @@ stack: null
 epic-key: toy
 input-docs:
   - epics/toy/approvals/2P-toy-01@3baf9a692b02277a929de062770c62ed1972ea4a.md
-  - epics/toy/approvals/DESIGN-toy@87734b78409fba9b52e2e8570dd0bcb476bfece4.md
+  - epics/toy/approvals/DESIGN-toy@8cfdef82a91b2a380d2211eac6c30e35d1349bf4.md
   - epics/toy/approvals/PRD-toy@be8bc25258206486b58c73dce8da0eccd16c506b.md
 related: []
 supersedes: null
@@ -27,7 +27,7 @@ S4a 를 기동한 tick 이 승인된 S1·S2·S3 의 승인 기록과 대상 파�
 |---|---|---|---|
 | S1 | 2P-toy-01 | 3baf9a692b02277a929de062770c62ed1972ea4a | epics/toy/approvals/2P-toy-01@3baf9a692b02277a929de062770c62ed1972ea4a.md |
 | S2 | PRD-toy | be8bc25258206486b58c73dce8da0eccd16c506b | epics/toy/approvals/PRD-toy@be8bc25258206486b58c73dce8da0eccd16c506b.md |
-| S3 | DESIGN-toy | 87734b78409fba9b52e2e8570dd0bcb476bfece4 | epics/toy/approvals/DESIGN-toy@87734b78409fba9b52e2e8570dd0bcb476bfece4.md |
+| S3 | DESIGN-toy | 8cfdef82a91b2a380d2211eac6c30e35d1349bf4 | epics/toy/approvals/DESIGN-toy@8cfdef82a91b2a380d2211eac6c30e35d1349bf4.md |
 
 ## 2. S1 대상 파일
 
@@ -46,10 +46,10 @@ S4a 를 기동한 tick 이 승인된 S1·S2·S3 의 승인 기록과 대상 파�
 
 | Product 경로 | blob |
 |---|---|
-| decisions/adr/0001-counter-reset-state.md | 8865d933ccc5515069206fd3bcd91f80c35c693e |
-| decisions/adr/0002-ci-checks.md | 0de0e19671897dcde2d3ffa54f8ad931d2f3b9f0 |
+| decisions/adr/0001-counter-reset-state.md | 4093ba8390aba9ce52b9bbfde195ad2390b82306 |
+| decisions/adr/0002-ci-checks.md | f1bea2b8f42be0ff72ea28d581a79703bd886008 |
 | decisions/uxdr/0001-reset-button-placement.md | df3ae7f29dc018583e2e6dea465177ac7ae8b37d |
-| epics/toy/test-plan.md | e0bcddbc66989c1289701254f8c43fe6c8ad1a16 |
+| epics/toy/test-plan.md | 08985f657acdfae1e3cd647c74d240ddfd073065 |
 | epics/toy/ux/analysis.md | 13600bb99e5de36dd727297fc6f62ac616e43318 |
 | epics/toy/ux/flows.json | 520d21de28a916918d17fbd8cd103f29bd4684e3 |
 | epics/toy/ux/keys.md | 464c2022e688c0ec0c93d2965a99206077e5d526 |

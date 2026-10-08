@@ -3,7 +3,7 @@
 doc-type: task
 template-version: task/v1.0
 created: 2026-10-08
-last-reviewed: 2026-10-08
+last-reviewed: 2026-10-09
 status: todo
 epic-key: toy
 task-id: TASK-1
@@ -36,13 +36,13 @@ superseded-by: null
 - 영향 모듈·디렉토리 (추정):
   - `lib/counter/counter_controller.dart`: `reset()` 은 `value = 0`(동기, 예외 없음). `decrement()` 는 `value - 1`(0 아래로 내려갈 수 있다).
   - `lib/counter/counter_screen.dart`: `TextButton(key: toy01ResetButton, onPressed: controller.reset, child: Text('되돌리기'))` 를 증가·감소 버튼 아래에 따로 둔다(UXDR-0001 2절). `onPressed` 는 값과 관계없이 늘 null 이 아니다. 아이콘은 두지 않는다.
-  - `test/counter/counter_controller_test.dart`(새 파일, 엔지니어 단위 시험): 컨트롤러 메서드 셋.
+  - `test/counter/counter_controller_test.dart`(새 파일, 엔지니어 단위 시험): 컨트롤러 메서드 셋. `test/counter/` 아래 엔지니어 시험에는 `acceptance` 태그를 달지 않는다.
 - 명시적 제외 (non-goals):
   - 되돌리기 취소, 되돌리기 이력, 되돌리기 전 확인 창(PRD 5절 범위 밖).
   - 되돌리기 탭 경로의 `showDialog`·`showModalBottomSheet`·`ScaffoldMessenger`·`Navigator` 호출(ADR-0001 2절).
   - 증가 버튼의 위젯 종류·아이콘, 제목·안내 문구 변경(UXDR-0001 N 절).
   - 감소로 음수가 되는 동작을 막는 것(PRD 5절).
-  - `test/acceptance/` 아래 시험 수정. QA(TASK-0b) 소유다. 시험이 틀렸다고 보이면 고치지 않고 blocked 사유로 남긴다.
+  - `test/acceptance/` 아래 시험과 `dart_test.yaml` 수정. QA(TASK-0b) 소유다. 시험이 틀렸다고 보이면 고치지 않고 blocked 사유로 남긴다.
   - 색·글꼴·간격 토큰(정본 없음, UXDR-0001 N 절).
 - 건드리면 회귀 나는 것 (이미 맞게 도는 코드·설정):
   - `test/widget_test.dart` 의 `Counter increments smoke test`. 되돌리기 버튼 라벨이 `'0'`·`'1'` 문자열과 겹치지 않아 `find.text` 가 계속 하나만 찾아야 한다.
@@ -55,7 +55,7 @@ superseded-by: null
 
 ## 4. 검증 기준
 
-모든 TC 의 게이트 층은 widget 이고(테스트 계획 1절) 로컬 게이트 명령 `flutter test --file-reporter json:.dart_tool/ultra-test-report.json` 과 CI job `CIC-0002 test` 가 같은 명령으로 돌린다. 아래 TC 시험은 TASK-0b 가 `test/acceptance/` 에 쓴 것이다.
+모든 TC 의 게이트 층은 widget 이고(테스트 계획 1절) TASK-0b 가 `test/acceptance/` 에 `acceptance` 태그로 쓴 인수 시험이다. V1~V7 은 비필수 CI job `CIC-0003 acceptance` 와 같은 명령 `flutter test --tags acceptance --file-reporter json:.dart_tool/ultra-acceptance-report.json` 으로 확인한다. V9~V11 의 엔지니어 시험은 태그를 달지 않고 로컬 게이트 둘째 명령이자 필수 CI job `CIC-0002 test` 와 같은 명령 `flutter test --exclude-tags acceptance --file-reporter json:.dart_tool/ultra-test-report.json` 이 돌린다(ADR-0002 7절).
 
 - [ ] V1: TC-toy-001(AC-toy-001, widget) pass. `CounterApp` 화면에서 `find.byKey(toy01ResetButton)` 과 `find.widgetWithText(TextButton, '되돌리기')` 가 각각 정확히 1 개이고 그 `onPressed` 가 null 이 아니다.
 - [ ] V2: TC-toy-002(AC-toy-002, widget) pass. 시작 값 5 에서 되돌리기 탭 1 회 뒤 `toy01CounterValue` 의 `Text.data` 가 `'0'` 이다.
@@ -64,11 +64,11 @@ superseded-by: null
 - [ ] V5: TC-toy-005(AC-toy-005, widget) pass. 시작 값 5 에서 탭 뒤 `Dialog`·`CupertinoAlertDialog`·`BottomSheet`·`SnackBar` 가 0 개, `CounterScreen` 이 1 개, 표시가 `'0'` 이다.
 - [ ] V6: TC-toy-006(AC-toy-006, widget) pass. 시작 값 10 에서 되돌리기 탭 정확히 1 회 뒤 `'0'` 이다.
 - [ ] V7: TC-toy-007(NFR-toy-01, widget) pass. 표본 -3·0·5·10·1000 과 앱 진입점 경로(증가 3 회로 `'3'` 확인 뒤 되돌리기 1 회로 `'0'`) 시험이 모두 pass 다.
-- [ ] V8: 위 V1~V7 을 포함해 `flutter test --file-reporter json:.dart_tool/ultra-test-report.json` 전체가 fail 0·skip 0 이고, 시험 보고에 TC-toy-001~007 으로 시작하는 시험이 모두 실행됨(not-run 0)으로 남는다. `test/widget_test.dart` 의 `Counter increments smoke test` 도 pass 다(회귀).
-- [ ] V9: 단위 시험(`test/counter/counter_controller_test.dart`, widget 층 밖 unit, 같은 `flutter test` 명령이 돌린다) pass. `CounterController(initialValue: -3)..reset()`·`(initialValue: 5)..reset()`·`(initialValue: 0)..reset()` 의 `value` 가 모두 0, `CounterController()..decrement()` 의 `value` 가 -1, `CounterController(initialValue: 2)..increment()` 의 `value` 가 3 이다. 값이 0 인 컨트롤러에서 `reset()` 이 리스너를 부르지 않는다(리스너 호출 수 0).
-- [ ] V10: 감소 버튼 widget 확인(엔지니어 단위 widget 시험, 같은 파일이나 `test/counter/` 아래). `MaterialApp(home: CounterScreen())` 에서 `toy01DecrementButton` 을 1 회 탭하면 표시가 `'-1'` 이다.
-- [ ] V11: 컨트롤러 dispose(ADR-0001 3절 Risks 둘째 행). widget 시험에서 `CounterScreen` 을 띄운 뒤 `tester.pumpWidget(const SizedBox())` 로 트리에서 빼도 `tester.takeException()` 이 null 이다.
-- [ ] V12: `flutter analyze` 가 issue 0 건이다(CI job `CIC-0001 analyze` 와 같은 명령).
+- [ ] V8: 두 명령 모두 green. `flutter test --tags acceptance --file-reporter json:.dart_tool/ultra-acceptance-report.json` 이 fail 0·skip 0 이고 보고 `.dart_tool/ultra-acceptance-report.json` 에 TC-toy-001~007 으로 시작하는 시험이 모두 실행됨(not-run 0)으로 남는다. `flutter test --exclude-tags acceptance --file-reporter json:.dart_tool/ultra-test-report.json` 도 fail 0 이고 `test/widget_test.dart` 의 `Counter increments smoke test` 가 pass 다(회귀).
+- [ ] V9: 단위 시험(`test/counter/counter_controller_test.dart`, 게이트 층 unit, 태그 없음, `flutter test --exclude-tags acceptance --file-reporter json:.dart_tool/ultra-test-report.json` 이 돌린다) pass. `CounterController(initialValue: -3)..reset()`·`(initialValue: 5)..reset()`·`(initialValue: 0)..reset()` 의 `value` 가 모두 0, `CounterController()..decrement()` 의 `value` 가 -1, `CounterController(initialValue: 2)..increment()` 의 `value` 가 3 이다. 값이 0 인 컨트롤러에서 `reset()` 이 리스너를 부르지 않는다(리스너 호출 수 0).
+- [ ] V10: 감소 버튼 widget 확인(엔지니어 widget 시험, 게이트 층 widget, 태그 없음, `test/counter/` 아래, V9 와 같은 명령이 돌린다). `MaterialApp(home: CounterScreen())` 에서 `toy01DecrementButton` 을 1 회 탭하면 표시가 `'-1'` 이다.
+- [ ] V11: 컨트롤러 dispose(ADR-0001 3절 Risks 둘째 행). `test/counter/` 아래 태그 없는 엔지니어 widget 시험(게이트 층 widget, V9 와 같은 명령)에서 `CounterScreen` 을 띄운 뒤 `tester.pumpWidget(const SizedBox())` 로 트리에서 빼도 `tester.takeException()` 이 null 이다.
+- [ ] V12: `flutter analyze` 가 issue 0 건이다(로컬 게이트 첫 명령이자 CI job `CIC-0001 analyze` 와 같은 명령).
 - [ ] V13: 되돌리기 탭 경로에 중간 표시 호출이 없다. `grep -nE "showDialog|showModalBottomSheet|showCupertinoDialog|ScaffoldMessenger|Navigator" lib/counter/` 출력이 0 줄이다.
 
 ## N. Notes

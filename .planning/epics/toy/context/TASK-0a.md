@@ -1,7 +1,7 @@
 ---
 doc-type: task-context
 created: 2026-10-08
-last-reviewed: 2026-10-08
+last-reviewed: 2026-10-09
 status: active
 epic-key: toy
 task-id: TASK-0a
@@ -21,23 +21,34 @@ superseded-by: null
 
 ```
 lib/ux_keys.dart
+  import 'package:flutter/widgets.dart';   // Key
   const Key toy01ResetButton = Key('ux.toy.01.reset_button');
   const Key toy01CounterValue = Key('ux.toy.01.counter_value');
   const Key toy01IncrementButton = Key('ux.toy.01.increment_button');
   const Key toy01DecrementButton = Key('ux.toy.01.decrement_button');
 
 lib/counter/counter_controller.dart
+  import 'package:flutter/foundation.dart';   // ValueNotifier
   class CounterController extends ValueNotifier<int>
   CounterController({int initialValue = 0}) : super(initialValue)
+  int get value      // ValueNotifier<int> 에서 물려받는다. 현재 카운터 값
+  void dispose()     // ValueNotifier<int> 에서 물려받는다
   void increment()   // value + 1
   void decrement()   // value - 1, 0 아래로 내려갈 수 있다
   void reset()       // value = 0, 동기, 직전 값과 관계없음, 예외를 던지지 않는다
 
 lib/counter/counter_screen.dart
+  import 'package:flutter/material.dart';   // TextButton·IconButton·Text
   class CounterScreen extends StatefulWidget
   const CounterScreen({super.key, this.initialValue = 0})
   final int initialValue
   // State 가 initState 에서 CounterController(initialValue: widget.initialValue) 를 만들고 dispose 에서 dispose() 한다
+  // 그리는 위젯(Key 는 lib/ux_keys.dart 상수)
+  //   Text('<value>', key: toy01CounterValue)                         카운터 값 표시. 정수 문자열만
+  //   IconButton(key: toy01DecrementButton, onPressed: 늘 non-null)    감소 버튼
+  //   IconButton(key: toy01IncrementButton, onPressed: 늘 non-null)    증가 버튼
+  //   TextButton(key: toy01ResetButton, onPressed: 늘 non-null, child: Text('되돌리기'))  되돌리기 버튼. 증가·감소 줄 아래
+  // 되돌리기 탭 경로는 대화상자·바텀시트·스낵바·화면 이동을 만들지 않는다
 
 lib/main.dart
   void main()                // runApp(const CounterApp())
@@ -56,7 +67,8 @@ lib/main.dart
 
 ## 3. 주의점
 
-- 스텁 화면에 되돌리기 버튼을 두지 않는다. TASK-0b 의 red-first 가 버튼 존재 확인(assertion)에서 실패하도록 정한 경계다.
+- 스텁 화면에 되돌리기 버튼을 두지 않는다. 위 시그니처의 `TextButton(key: toy01ResetButton, …)` 줄은 TASK-1 이 채운다. TASK-0b 의 red-first 가 버튼 존재 확인(assertion)에서 실패하도록 정한 경계다.
+- 증가 버튼은 시그니처의 `IconButton` 대신 기존 FloatingActionButton 을 그대로 두고 Key 만 단다(ADR-0001 N 절).
 - `increment()` 는 스텁이 아니라 기존 동작을 옮긴 것이다. 기존 smoke test 가 계속 pass 해야 한다.
 
 ## N. Notes
