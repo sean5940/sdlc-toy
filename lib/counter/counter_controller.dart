@@ -7,9 +7,11 @@ class CounterController extends ValueNotifier<int> {
     value = value + 1;
   }
 
-  // TASK-1 에서 구현
-  void decrement() {}
+  void decrement() {
+    value = value - 1;
+  }
 
-  // TASK-1 에서 구현
-  void reset() {}
+  void reset() {
+    value = 0;
+  }
 }

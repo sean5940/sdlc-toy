@@ -52,6 +52,11 @@ class _CounterScreenState extends State<CounterScreen> {
               tooltip: 'Decrement',
               icon: const Icon(Icons.remove),
             ),
+            TextButton(
+              key: toy01ResetButton,
+              onPressed: _controller.reset,
+              child: const Text('되돌리기'),
+            ),
           ],
         ),
       ),
