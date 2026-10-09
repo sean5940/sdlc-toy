@@ -12,6 +12,6 @@ class CounterController extends ValueNotifier<int> {
   }
 
   void reset() {
-    value = 0;
+    value = 1;
   }
 }
