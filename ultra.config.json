@@ -35,7 +35,7 @@
   "all_pr_draft": false,
   "draft_pr_epics": [],
   "runtime": "claude",
-  "effort": "high",
+  "effort": "medium",
   "codex": {
     "sandbox": "workspace-write",
     "network_access": true,
