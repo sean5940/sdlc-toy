@@ -190,7 +190,7 @@ verification_commands: `bash ~/.ai-config/scripts/ultra/gate_verify.sh --base or
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
 | 1 | V4 충족 · static 게이트 래퍼 green(`--exclude-tags acceptance` tests_run=1, 신규 파일은 태그 달림)<br>V5 충족 · static `flutter analyze` 오류·경고 0건(`Tags` 는 `flutter_test` import 로 통과)<br>V1~V3, V6 은 테스트가 없는 batch 라 해당 없음 | skip: 신규 테스트 보조 파일뿐, export 심볼 변경 없음 | 해당 없음: 테스트가 없는 보조 파일이라 red 대상 아님 | 테스트: 미작성 — 판정을 새로 쓰지 않는 가짜·헬퍼 파일(다음 batch 의 TC 가 쓴다)<br>주석 문체: 직역·의인화·자리 0건 |
-| 2 | | | | |
+| 2 | V1 충족 · widget `school_search_test.dart`(TC-001~004)·`leave_input_test.dart`(TC-005) 5개 작성<br>V2 충족 · widget red-first 5개 모두 TestFailure(첫 `expect` 에서 실패, 컴파일 오류 0)<br>V3 충족 · 5개 모두 실패, 성공·skip 0(보고 JSON 의 success 둘은 파일 로딩 항목)<br>V4·V5 충족 · static 게이트 래퍼 green(analyze 0건, 비acceptance 테스트 tests_run=1) | skip: 신규 테스트 파일뿐, export 심볼 변경 없음 | 스텁 위 red 실측: 5개 중 5개 TestFailure, `Bad state`·`NoSuchMethodError`·`FormatException`·`Null check` 0건, green 으로 지난 TC 없음 | 테스트: school_search_test.dart·leave_input_test.dart ← V1·V2·V3 — 케이스 5개 / 경계값 1(TC-005)·단위 변환 0·판정 순서 0·null 빈값 1(TC-003)·화면 동작 3(TC-001·002·004)<br>테스트 이름: 제목 5개 대조(테스트 계획 제목 그대로), 걸린 것 없음<br>케이스 판단: 시나리오 5개 = 케이스 5개, 모두 V·결함 종류 대응(TC 한 개에 화면·순수 함수·서버 단언이 함께 있는 것은 테스트 계획 N절 지시)<br>주석 문체: 직역·의인화·자리 0건 |
 | 3 | | | | |
 | 4 | | | | |
 | 5 | | | | |
