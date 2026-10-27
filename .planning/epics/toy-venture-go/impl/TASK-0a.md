@@ -123,14 +123,14 @@ batch 별 줄 수는 스텁이라 모두 200줄 안이다(가장 큰 batch 5·7 
 
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
-| 1 | | | | |
-| 2 | | | | |
-| 3 | | | | |
-| 4 | | | | |
-| 5 | | | | |
-| 6 | | | | |
-| 7 | | | | |
-| 8 | | | | |
+| 1 | V2 충족 · 메인이 flutter pub add 로 커밋(4개 커밋으로 나눔: 커밋 크기 가드). 워커는 batch 2 이후 gate_verify green 으로 패키지 설치 상태 확인 | skip: 신규 의존 선언뿐, 심볼 변경 없음 | 해당 없음(결함 수정 아님) | 테스트: 미작성. 사유: 의존 패키지 선언뿐이고 결함 종류 다섯 중 어느 것도 새로 쓰거나 고치지 않음 |
+| 2 | V1 충족 · static gate_verify(flutter analyze) green. V2 충족 · unit gate_verify(flutter test) green, test/widget_test.dart 통과 | skip: 신규 파일뿐, 기존 심볼 변경 없음 | 해당 없음 | 테스트: 미작성. 사유: 몸통이 타입 기본값 반환뿐이고 판정 로직을 구현하지 않음(task non-goal)<br>주석 문체: 직역·의인화·자리 0건 |
+| 3 | V1 충족 · static gate_verify green. V2 충족 · unit gate_verify green | skip: 신규 파일뿐 | 해당 없음 | 테스트: 미작성. 사유: 기본값 반환 스텁뿐<br>주석 문체: 직역·의인화·자리 0건 |
+| 4 | V1 충족 · static gate_verify green. V2 충족 · unit gate_verify green. 두 createGa4PlannerAnalytics 시그니처 동일(`{required String measurementId}` → PlannerAnalytics) 대조함 | skip: 신규 파일뿐 | 해당 없음 | 테스트: 미작성. 사유: 기본값 반환 스텁뿐<br>주석 문체: 직역·의인화·자리 0건 |
+| 5 | V1 충족 · static gate_verify green. V2 충족 · unit gate_verify green. V3 충족 · static `grep -c "^const Key " lib/holiday_planner/ui/ux_keys.dart` = 43 (01:12 02:12 03:13 04:6 구성으로 작성, 값은 brief 5절 표의 uxkey: 뗀 문자열) | skip: 신규 파일뿐 | 해당 없음 | 테스트: 미작성. 사유: 상수 선언과 빈 위젯뿐<br>주석 문체: 직역·의인화·자리 0건 |
+| 6 | V1 충족 · static gate_verify green. V2 충족 · unit gate_verify green. HolidayPlannerApp 이 PlannerHomePage 를 home 으로 둠 | skip: 신규 파일뿐 | 해당 없음 | 테스트: 미작성. 사유: 빈 위젯 스텁뿐, 화면 동작 판정을 구현하지 않음(task non-goal)<br>주석 문체: 직역·의인화·자리 0건 |
+| 7 | V1 충족 · static gate_verify green(처음 red: googleapis/firestore/v1.dart 가 deprecated_member_use info. ADR 시그니처가 FirestoreApi 를 쓰므로 import 에 `// ignore: deprecated_member_use` 와 사유 주석을 달아 해소). V2 충족 · unit gate_verify green | skip: 신규 파일뿐 | 해당 없음 | 테스트: 미작성. 사유: 기본값·501 응답 스텁뿐<br>주석 문체: 직역·의인화·자리 0건 |
+| 8 | V1 충족 · static gate_verify green, 25개 Dart 경로 존재 확인(Glob). V2 충족 · unit gate_verify green. V4 충족 · unit 임시 점검 test/tmp_stub_check_test.dart(planBreak null, parseLeaveDays('2') null, validateSignup(a@b.c, true) null)를 gate_verify 로 돌려 tests_run=2 green 후 삭제. V5 미실행 · 임시 web/index.html 을 만들어 `flutter build web -t lib/main_holiday_planner.dart` 를 시도했으나 권한(don't ask mode)으로 거부돼 실행 못 함. 임시 web/index.html 은 삭제함. 조건부 export 의 _web.dart 는 gate_verify 의 VM analyze 로 컴파일되지 않음 | skip: 신규 파일뿐 | 해당 없음 | 테스트: 임시 점검 후 삭제(영구 테스트 없음)<br>주석 문체: 직역·의인화·자리 0건 |
 
 ## N. Notes
 
