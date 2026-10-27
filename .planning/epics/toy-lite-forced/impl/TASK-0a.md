@@ -104,9 +104,9 @@ batch 를 끝낸 워커가 여기에 옮겨 적는다. 비어 있으면 `_N/A_` 
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
 | 1 | | | | |
-| 2 | | | | |
-| 3 | | | | |
-| 4 | | | | |
+| 2 | V1 일부 충족 · static gate_verify.sh (flutter analyze ok, 시그니처 5개 파일 context 1절과 대조) | skip: 신규 파일뿐, 기존 공용 심볼 변경 없음 | 안 돌림: 스텁이라 판정 없음 | 테스트: 새 테스트 없음 (스텁, 판정 미구현)<br>주석 문체: 직역·의인화·자리 0건 |
+| 3 | V1 일부 충족 · static gate_verify.sh (flutter analyze ok). page 의 url_launcher/link.dart import 는 스텁에서 안 쓰여 `// ignore: unused_import` 로 유지 | skip: 신규 파일뿐, 기존 공용 심볼 변경 없음 | 안 돌림: 스텁이라 판정 없음 | 테스트: 새 테스트 없음 (스텁, 판정 미구현)<br>주석 문체: 직역·의인화·자리 0건 |
+| 4 | V1 충족 · static gate_verify.sh GATE_VERIFY_RESULT=green (analyze ok, 비인수 테스트 1개 green). V5·V6 의 batch 4 몫: lib/main.dart·test/widget_test.dart 미수정, 게이트 green. V5 보고 JSON 의 TC 접두 0개는 인수 테스트가 아직 없어 자명 | skip: 신규 파일뿐, 기존 공용 심볼 변경 없음 | 안 돌림: 스텁이라 판정 없음 | 테스트: 새 테스트 없음 (스텁, 판정 미구현)<br>주석 문체: 직역·의인화·자리 0건 |
 | 5 | | | | |
 | 6 | | | | |
 
