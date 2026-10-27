@@ -36,6 +36,10 @@ dependencies:
   cupertino_icons: ^1.0.8
   http: ^1.6.0
   web: ^1.1.2
+  shelf: ^1.4.3
+  shelf_router: ^1.1.5
+  googleapis: ^17.0.0
+  googleapis_auth: ^2.3.5
 dev_dependencies:
   flutter_test:
     sdk: flutter
