@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: CIC-0001 analyze
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+
+  test:
+    name: CIC-0002 test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test --exclude-tags acceptance --file-reporter json:.dart_tool/ultra-test-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ultra-test-report
+          path: .dart_tool/ultra-test-report.json
+          include-hidden-files: true
+          if-no-files-found: warn
+
+  acceptance:
+    name: CIC-0003 acceptance
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test --tags acceptance --file-reporter json:.dart_tool/ultra-acceptance-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ultra-acceptance-report
+          path: .dart_tool/ultra-acceptance-report.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  acceptance_toy_lite_forced:
+    name: CIC-0004 acceptance toy-lite-forced
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test --tags acceptance --file-reporter json:.dart_tool/ultra-acceptance-toy-lite-forced-report.json test/acceptance/toy_lite_forced
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ultra-acceptance-toy-lite-forced-report
+          path: .dart_tool/ultra-acceptance-toy-lite-forced-report.json
+          include-hidden-files: true
+          if-no-files-found: ignore
