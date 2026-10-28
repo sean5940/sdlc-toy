@@ -6,6 +6,8 @@ import '../core/calendar_date.dart';
 import '../core/planner_calendar.dart';
 import '../core/school.dart';
 import '../storage/planner_store.dart';
+import 'alert_sheet.dart';
+import 'planner_api_scope.dart';
 import 'report_dialog.dart';
 import 'ux_keys.dart';
 
@@ -69,6 +71,38 @@ class _PlanResultPageState extends State<PlanResultPage> {
     widget.analytics.logEvent(scheduleReportClickEvent);
     showDialog<void>(context: context, builder: (_) => const ReportDialog());
   }
+
+  void _openPricing() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => AlertSheet(
+        api: PlannerApiScope.of(context),
+        analytics: widget.analytics,
+      ),
+    );
+  }
+
+  Widget _alertBox() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _ux(
+        toyVentureGo02AlertTitle,
+        const KeyedSubtree(
+          key: toyVentureGo02AlertTitle,
+          child: Text('학사일정이 바뀌면 알려 드려요'),
+        ),
+      ),
+      _ux(
+        toyVentureGo02PricingOpenButton,
+        FilledButton(
+          key: toyVentureGo02PricingOpenButton,
+          onPressed: _openPricing,
+          child: const Text('가격 보기'),
+        ),
+      ),
+    ],
+  );
 
   Widget _ux(Key key, Widget child) =>
       Semantics(identifier: uxKeyValue(key), container: true, child: child);
@@ -250,6 +284,10 @@ class _PlanResultPageState extends State<PlanResultPage> {
                       child: _unpublishedTail(scheduleEnd),
                     ),
                   ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  sliver: SliverToBoxAdapter(child: _alertBox()),
+                ),
               ],
             ),
           ),
