@@ -36,12 +36,48 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   List<School>? _results;
   bool _searching = false;
   bool _shortQuery = false;
+  PlannerApiException? _failure;
+  VoidCallback? _retry;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+  }
 
   @override
   void dispose() {
     _searchController.dispose();
     _leaveController.dispose();
     super.dispose();
+  }
+
+  /// 화면 진입 이벤트를 보내고, 저장된 학교와 `?school=` 로 온 학교를 복원한다.
+  Future<void> _start() async {
+    widget.analytics.logEvent(schoolSelectViewEvent);
+    final saved = await widget.store.loadSchool();
+    if (!mounted) return;
+    if (saved != null) _setSelected(saved);
+    final code = widget.initialSchoolCode;
+    if (code == null) return;
+    final School? found;
+    try {
+      found = await widget.api.lookupSchool(code);
+    } on PlannerApiException {
+      return;
+    }
+    if (!mounted || found == null) return;
+    await widget.store.saveSchool(found);
+    if (!mounted) return;
+    _setSelected(found);
+  }
+
+  void _setSelected(School school) {
+    setState(() {
+      _selected = school;
+      _results = [school];
+      _failure = null;
+    });
   }
 
   Future<void> _search() async {
@@ -53,17 +89,30 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     setState(() {
       _searching = true;
       _shortQuery = false;
+      _failure = null;
     });
-    final found = await widget.api.searchSchools(query);
-    if (!mounted) return;
-    setState(() {
-      _searching = false;
-      _results = found;
-    });
+    try {
+      final found = await widget.api.searchSchools(query);
+      if (!mounted) return;
+      setState(() {
+        _searching = false;
+        _results = found;
+      });
+    } on PlannerApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _searching = false;
+        _failure = error;
+        _retry = _search;
+      });
+    }
   }
 
   Future<void> _pick(School school) async {
-    setState(() => _selected = school);
+    setState(() {
+      _selected = school;
+      _failure = null;
+    });
     await widget.store.saveSchool(school);
   }
 
@@ -129,6 +178,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     );
     final results = _results;
     final noResult = results != null && results.isEmpty;
+    final failure = _failure;
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -186,6 +236,29 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                       style: hintStyle,
                     ),
                   ),
+                  if (failure != null)
+                    Row(
+                      children: [
+                        _ux(
+                          toyVentureGo01RequestError,
+                          Text(
+                            failure is PlannerOffline
+                                ? '연결이 끊겼어요'
+                                : '잠시 후 다시 시도해 주세요',
+                            key: toyVentureGo01RequestError,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        _ux(
+                          toyVentureGo01RetryButton,
+                          TextButton(
+                            key: toyVentureGo01RetryButton,
+                            onPressed: _retry,
+                            child: const Text('다시 시도'),
+                          ),
+                        ),
+                      ],
+                    ),
                   if (noResult)
                     _ux(
                       toyVentureGo01SearchEmpty,

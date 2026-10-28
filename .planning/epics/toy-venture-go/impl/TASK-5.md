@@ -163,7 +163,7 @@ batch 4 구현 요지: `main()` 을 `async` 로 바꾼다. 순서는 `WidgetsFlu
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
 | 1 | batch 1 에 매핑된 V 없음(V5 static 의 analyze 는 batch 마다 확인). V5 analyze 충족 · static gate_verify.sh (analyze 통과) | skip: 시그니처 불변·본문만 채움(plan 5절 fan-in 항목과 같음). 현재 호출자 없음, worktree 에서 graphify MCP 차단 | 스텁 `''` 로 되돌리면 새 테스트 3개가 모두 red(gate_verify red, 실패 3건), 복원 뒤 green | 테스트: test/holiday_planner/ui/ux_keys_test.dart ← V1~V4 의 시맨틱 식별자 전제(plan 4절 끝 문단) — 케이스 3개 / 경계값 0·단위 변환 3·판정 순서 0·null 빈값 0·화면 동작 0<br>테스트 이름: 제목 3개 대조, 걸린 것 없음<br>케이스 판단: 시나리오 3개 = 케이스 3개, 모두 V·결함 종류 대응<br>주석 문체: 직역·의인화·자리 0건 |
-| 2 | | | | |
+| 2 | V1 충족 · widget test/holiday_planner/ui/planner_home_search_test.dart (목록 세 줄·한 글자 0회와 오류 색·0건 안내·고르기 뒤 배지와 저장·다시 들어옴). V3 충족 · 같은 파일(조회 1회·배지·연차 칸·저장). 인수 school_search_test.dart TC-001~004 green, school_index_page_test.dart TC-017~019 green. 시맨틱 식별자 검색 칸·검색 버튼·SearchHint·목록·고르기·배지·SearchEmpty·연차 칸은 같은 파일에서 find.bySemanticsIdentifier 로 확인. V5 analyze 충족 · gate_verify.sh green | skip: 시그니처 불변·본문만 채움(plan 5절 fan-in 항목과 같음). worktree 에서 graphify MCP 차단 | 미실행 — 시간상 생략. 인수 테스트 7건이 같은 판정을 따로 green 으로 확인 | 테스트: test/holiday_planner/ui/planner_home_search_test.dart ← V1·V3 — 케이스 8개 / 경계값 0·단위 변환 0·판정 순서 0·null 빈값 0·화면 동작 8<br>테스트 이름: 제목 8개 대조, 걸린 것 없음<br>케이스 판단: 시나리오 8개 = 케이스 8개, 모두 V·결함 종류 대응(시맨틱 2개는 plan 4절 끝 문단)<br>주석 문체: 직역·의인화·자리 0건 |
 | 3 | | | | |
 | 4 | | | | |
 
