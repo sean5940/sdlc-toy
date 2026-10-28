@@ -30,7 +30,9 @@ class PlannerHomePage extends StatefulWidget {
 
 class _PlannerHomePageState extends State<PlannerHomePage> {
   final _searchController = TextEditingController();
+  final _leaveController = TextEditingController();
 
+  School? _selected;
   List<School>? _results;
   bool _searching = false;
   bool _shortQuery = false;
@@ -38,6 +40,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   @override
   void dispose() {
     _searchController.dispose();
+    _leaveController.dispose();
     super.dispose();
   }
 
@@ -59,6 +62,11 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     });
   }
 
+  Future<void> _pick(School school) async {
+    setState(() => _selected = school);
+    await widget.store.saveSchool(school);
+  }
+
   Widget _ux(Key key, Widget child) =>
       Semantics(identifier: uxKeyValue(key), container: true, child: child);
 
@@ -76,6 +84,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   );
 
   Widget _schoolRow(School school) {
+    final picked = school.schoolCode == _selected?.schoolCode;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -90,6 +99,23 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
               ],
             ),
           ),
+          if (picked)
+            _ux(
+              toyVentureGo01SelectedSchoolBadge,
+              const Chip(
+                key: toyVentureGo01SelectedSchoolBadge,
+                label: Text('고른 학교'),
+              ),
+            )
+          else
+            _ux(
+              toyVentureGo01SchoolPickButton,
+              FilledButton(
+                key: toyVentureGo01SchoolPickButton,
+                onPressed: () => _pick(school),
+                child: const Text('고르기'),
+              ),
+            ),
         ],
       ),
     );
@@ -179,6 +205,19 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                         children: [
                           for (final school in results) _schoolRow(school),
                         ],
+                      ),
+                    ),
+                  if (_selected != null && !noResult)
+                    _ux(
+                      toyVentureGo01LeaveDaysInput,
+                      TextField(
+                        key: toyVentureGo01LeaveDaysInput,
+                        controller: _leaveController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: '쓸 수 있는 연차 일수',
+                          suffixText: '일',
+                        ),
                       ),
                     ),
                 ],
