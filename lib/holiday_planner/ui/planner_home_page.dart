@@ -6,6 +6,7 @@ import '../core/calendar_date.dart';
 import '../core/school.dart';
 import '../core/validation.dart';
 import '../storage/planner_store.dart';
+import 'plan_result_page.dart';
 import 'ux_keys.dart';
 
 class PlannerHomePage extends StatefulWidget {
@@ -36,6 +37,9 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   List<School>? _results;
   bool _searching = false;
   bool _shortQuery = false;
+  bool _calculating = false;
+  bool _badLeaveDays = false;
+  bool _failureOnCalculate = false;
   PlannerApiException? _failure;
   VoidCallback? _retry;
 
@@ -103,6 +107,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       setState(() {
         _searching = false;
         _failure = error;
+        _failureOnCalculate = false;
         _retry = _search;
       });
     }
@@ -111,10 +116,79 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   Future<void> _pick(School school) async {
     setState(() {
       _selected = school;
+      _badLeaveDays = false;
       _failure = null;
     });
     await widget.store.saveSchool(school);
   }
+
+  void _calculate() {
+    final leaveDays = parseLeaveDays(_leaveController.text);
+    if (leaveDays == null) {
+      setState(() => _badLeaveDays = true);
+      return;
+    }
+    final from = widget.today ?? CalendarDate.fromDateTime(DateTime.now());
+    _fetchCalendar(_selected!, leaveDays, from);
+  }
+
+  Future<void> _fetchCalendar(
+    School school,
+    int leaveDays,
+    CalendarDate from,
+  ) async {
+    setState(() {
+      _calculating = true;
+      _badLeaveDays = false;
+      _failure = null;
+    });
+    try {
+      final calendar = await widget.api.fetchCalendar(school, from);
+      if (!mounted) return;
+      setState(() => _calculating = false);
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PlanResultPage(
+            school: school,
+            leaveDays: leaveDays,
+            today: from,
+            calendar: calendar,
+            store: widget.store,
+            analytics: widget.analytics,
+          ),
+        ),
+      );
+    } on PlannerApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _calculating = false;
+        _failure = error;
+        _failureOnCalculate = true;
+        _retry = () => _fetchCalendar(school, leaveDays, from);
+      });
+    }
+  }
+
+  Widget _failureRow(PlannerApiException failure) => Row(
+    children: [
+      _ux(
+        toyVentureGo01RequestError,
+        Text(
+          failure is PlannerOffline ? '연결이 끊겼어요' : '잠시 후 다시 시도해 주세요',
+          key: toyVentureGo01RequestError,
+        ),
+      ),
+      const SizedBox(width: 8),
+      _ux(
+        toyVentureGo01RetryButton,
+        TextButton(
+          key: toyVentureGo01RetryButton,
+          onPressed: _retry,
+          child: const Text('다시 시도'),
+        ),
+      ),
+    ],
+  );
 
   Widget _ux(Key key, Widget child) =>
       Semantics(identifier: uxKeyValue(key), container: true, child: child);
@@ -236,29 +310,8 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                       style: hintStyle,
                     ),
                   ),
-                  if (failure != null)
-                    Row(
-                      children: [
-                        _ux(
-                          toyVentureGo01RequestError,
-                          Text(
-                            failure is PlannerOffline
-                                ? '연결이 끊겼어요'
-                                : '잠시 후 다시 시도해 주세요',
-                            key: toyVentureGo01RequestError,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        _ux(
-                          toyVentureGo01RetryButton,
-                          TextButton(
-                            key: toyVentureGo01RetryButton,
-                            onPressed: _retry,
-                            child: const Text('다시 시도'),
-                          ),
-                        ),
-                      ],
-                    ),
+                  if (failure != null && !_failureOnCalculate)
+                    _failureRow(failure),
                   if (noResult)
                     _ux(
                       toyVentureGo01SearchEmpty,
@@ -280,7 +333,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                         ],
                       ),
                     ),
-                  if (_selected != null && !noResult)
+                  if (_selected != null && !noResult) ...[
                     _ux(
                       toyVentureGo01LeaveDaysInput,
                       TextField(
@@ -291,8 +344,36 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                           labelText: '쓸 수 있는 연차 일수',
                           suffixText: '일',
                         ),
+                        onChanged: (_) {
+                          if (_badLeaveDays) {
+                            setState(() => _badLeaveDays = false);
+                          }
+                        },
                       ),
                     ),
+                    _ux(
+                      toyVentureGo01LeaveDaysHint,
+                      Text(
+                        '0~25 사이 정수로 넣어 주세요',
+                        key: toyVentureGo01LeaveDaysHint,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: _badLeaveDays ? theme.colorScheme.error : null,
+                        ),
+                      ),
+                    ),
+                    if (failure != null && _failureOnCalculate)
+                      _failureRow(failure),
+                    _ux(
+                      toyVentureGo01CalculateButton,
+                      FilledButton(
+                        key: toyVentureGo01CalculateButton,
+                        onPressed: _calculating ? null : _calculate,
+                        child: _calculating
+                            ? _busyLabel('계산하는 중')
+                            : const Text('계산하기'),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
