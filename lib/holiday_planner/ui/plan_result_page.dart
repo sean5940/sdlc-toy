@@ -176,8 +176,12 @@ class _PlanResultPageState extends State<PlanResultPage> {
     children: [
       Text(day.date.toIso()),
       const SizedBox(width: 8),
-      Text('(${koreanWeekdayLabel(day.date)})'),
-      const Spacer(),
+      Expanded(
+        child: Text(
+          '(${koreanWeekdayLabel(day.date)})',
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
       if (day.closed)
         TextButton(
           key: toyVentureGo02ClosureRemoveButton,
