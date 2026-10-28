@@ -142,7 +142,7 @@ batch 를 끝낸 워커가 여기에 옮겨 적는다. 비어 있다는 것 자�
 
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
-| 1 | | | | |
+| 1 | V3 충족 · unit test/holiday_planner/analytics/analytics_consent_test.dart (게이트 한 줄 green, tests_run=235) | skip: worktree 에서 graphify MCP 가 hook 에 막혀 호출하지 못했다. 신규 파일 두 개뿐이고 기존 심볼 변경이 없다(신규 export `shouldSendAnalytics`·`Ga4Transport`·`ConsentGatedAnalytics`) | `shouldSendAnalytics` 본문을 `consent != 'denied'` 로 망가뜨리자 `GATE_VERIFY_RESULT=red`, 새 테스트 4건 실패(판별자: 래퍼 출력의 `Failing tests:` 아래 analytics_consent_test.dart 줄 4건). Edit 로 원복한 뒤 `GATE_VERIFY_RESULT=green` 다시 확인(tree 해시가 첫 green 과 같다) | 테스트: test/holiday_planner/analytics/analytics_consent_test.dart ← V3 — 케이스 10개 / 경계값 0·단위 변환 0·판정 순서 2·null 빈값 8·화면 동작 0<br>테스트 이름: 제목 10개 대조, 걸린 것 없음<br>케이스 판단: 시나리오 10개 = 케이스 10개, 모두 V·결함 종류 대응<br>주석 문체: 직역·의인화·자리 0건 |
 | 2 | | | | |
 | 3 | | | | |
 
