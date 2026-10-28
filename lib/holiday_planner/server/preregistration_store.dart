@@ -10,6 +10,9 @@ abstract interface class PreregistrationStore {
   Future<int> deleteAll();
 }
 
+const String _collectionId = 'preregistrations';
+const int _listPageSize = 300;
+
 class FirestorePreregistrationStore implements PreregistrationStore {
   FirestorePreregistrationStore({
     required this.firestore,
@@ -19,27 +22,74 @@ class FirestorePreregistrationStore implements PreregistrationStore {
   final FirestoreApi firestore;
   final String projectId;
 
-  @override
-  Future<void> add(String email) async {}
+  String get _parent => 'projects/$projectId/databases/(default)/documents';
 
   @override
-  Future<int> count() async => 0;
+  Future<void> add(String email) async {
+    await firestore.projects.databases.documents.createDocument(
+      Document(fields: {'email': Value(stringValue: email)}),
+      _parent,
+      _collectionId,
+    );
+  }
 
   @override
-  Future<int> deleteAll() async => 0;
+  Future<int> count() async {
+    var total = 0;
+    String? pageToken;
+    do {
+      final page = await _list(pageToken);
+      total += page.documents?.length ?? 0;
+      pageToken = page.nextPageToken;
+    } while (pageToken != null && pageToken.isNotEmpty);
+    return total;
+  }
+
+  /// 지우면서 pageToken 을 따르면 문서를 건너뛰므로 빈 쪽이 나올 때까지 첫 쪽부터 다시 읽는다.
+  @override
+  Future<int> deleteAll() async {
+    var deleted = 0;
+    while (true) {
+      final documents = (await _list(null)).documents ?? const <Document>[];
+      if (documents.isEmpty) return deleted;
+      for (final document in documents) {
+        await firestore.projects.databases.documents.delete(document.name!);
+        deleted++;
+      }
+    }
+  }
+
+  Future<ListDocumentsResponse> _list(String? pageToken) =>
+      firestore.projects.databases.documents.list(
+        _parent,
+        _collectionId,
+        mask_fieldPaths: ['email'],
+        pageSize: _listPageSize,
+        pageToken: pageToken,
+      );
 }
 
 class InMemoryPreregistrationStore implements PreregistrationStore {
   InMemoryPreregistrationStore();
 
-  List<Map<String, Object>> get documents => const [];
+  final List<Map<String, Object>> _documents = [];
+
+  List<Map<String, Object>> get documents => [
+    for (final document in _documents) Map.of(document),
+  ];
 
   @override
-  Future<void> add(String email) async {}
+  Future<void> add(String email) async {
+    _documents.add({'email': email});
+  }
 
   @override
-  Future<int> count() async => 0;
+  Future<int> count() async => _documents.length;
 
   @override
-  Future<int> deleteAll() async => 0;
+  Future<int> deleteAll() async {
+    final deleted = _documents.length;
+    _documents.clear();
+    return deleted;
+  }
 }
