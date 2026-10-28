@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/planner_calendar.dart';
@@ -13,44 +15,78 @@ abstract interface class PlannerStore {
   Future<void> saveOverrides(String schoolCode, ClosureOverrides overrides);
 }
 
+const _schoolKey = 'holiday_planner.school';
+String _overridesKey(String schoolCode) =>
+    'holiday_planner.overrides.$schoolCode';
+
 class SharedPreferencesPlannerStore implements PlannerStore {
   SharedPreferencesPlannerStore(this.prefs);
 
   final SharedPreferences prefs;
 
-  @override
-  Future<School?> loadSchool() async => null;
+  /// 저장된 문자열이 없거나 깨졌으면 null. 브라우저 저장소는 사용자가 고칠 수 있다.
+  T? _read<T>(String key, T Function(Map<String, Object?> json) parse) {
+    final raw = prefs.getString(key);
+    if (raw == null) {
+      return null;
+    }
+    try {
+      return parse(jsonDecode(raw) as Map<String, Object?>);
+    } on FormatException {
+      return null;
+    } on TypeError {
+      return null;
+    }
+  }
 
   @override
-  Future<void> saveSchool(School school) async {}
+  Future<School?> loadSchool() async => _read(_schoolKey, School.fromJson);
+
+  @override
+  Future<void> saveSchool(School school) async {
+    await prefs.setString(_schoolKey, jsonEncode(school.toJson()));
+  }
 
   @override
   Future<ClosureOverrides> loadOverrides(String schoolCode) async =>
+      _read(_overridesKey(schoolCode), ClosureOverrides.fromJson) ??
       const ClosureOverrides();
 
   @override
   Future<void> saveOverrides(
     String schoolCode,
     ClosureOverrides overrides,
-  ) async {}
+  ) async {
+    await prefs.setString(
+      _overridesKey(schoolCode),
+      jsonEncode(overrides.toJson()),
+    );
+  }
 }
 
 class InMemoryPlannerStore implements PlannerStore {
   InMemoryPlannerStore();
 
-  @override
-  Future<School?> loadSchool() async => null;
+  School? _school;
+  final Map<String, ClosureOverrides> _overrides = {};
 
   @override
-  Future<void> saveSchool(School school) async {}
+  Future<School?> loadSchool() async => _school;
+
+  @override
+  Future<void> saveSchool(School school) async {
+    _school = school;
+  }
 
   @override
   Future<ClosureOverrides> loadOverrides(String schoolCode) async =>
-      const ClosureOverrides();
+      _overrides[schoolCode] ?? const ClosureOverrides();
 
   @override
   Future<void> saveOverrides(
     String schoolCode,
     ClosureOverrides overrides,
-  ) async {}
+  ) async {
+    _overrides[schoolCode] = overrides;
+  }
 }
