@@ -126,6 +126,20 @@ class BreakHint {
   final CalendarDate end;
   final int days;
   final int leaveNeeded;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BreakHint &&
+      other.start == start &&
+      other.end == end &&
+      other.days == days &&
+      other.leaveNeeded == leaveNeeded;
+
+  @override
+  int get hashCode => Object.hash(start, end, days, leaveNeeded);
+
+  @override
+  String toString() => 'BreakHint($start~$end, $days일, 연차 $leaveNeeded일)';
 }
 
 List<BreakHint> breakHints({
@@ -134,10 +148,32 @@ List<BreakHint> breakHints({
   required Set<CalendarDate> holidays,
   required Set<CalendarDate> schoolClosures,
   int minDays = 3,
-}) => const [];
+}) {
+  final runs = _childHolidayRuns(
+    _period(today, scheduleEnd),
+    holidays,
+    schoolClosures,
+  );
+  return [
+    for (final run in runs)
+      if (run.length >= minDays)
+        BreakHint(
+          start: run.first,
+          end: run.last,
+          days: run.length,
+          leaveNeeded: run.where((day) => _needsLeave(day, holidays)).length,
+        ),
+  ];
+}
 
 List<CalendarDate> upcomingClosures({
   required CalendarDate today,
   required CalendarDate? scheduleEnd,
   required Set<CalendarDate> schoolClosures,
-}) => const [];
+}) {
+  final closures = [
+    for (final day in _period(today, scheduleEnd))
+      if (schoolClosures.contains(day) && !day.isWeekend) day,
+  ];
+  return closures;
+}
