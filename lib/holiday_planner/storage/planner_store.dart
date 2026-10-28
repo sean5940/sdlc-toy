@@ -26,11 +26,11 @@ class SharedPreferencesPlannerStore implements PlannerStore {
 
   /// 저장된 문자열이 없거나 깨졌으면 null. 브라우저 저장소는 사용자가 고칠 수 있다.
   T? _read<T>(String key, T Function(Map<String, Object?> json) parse) {
-    final raw = prefs.getString(key);
-    if (raw == null) {
-      return null;
-    }
     try {
+      final raw = prefs.getString(key);
+      if (raw == null) {
+        return null;
+      }
       return parse(jsonDecode(raw) as Map<String, Object?>);
     } on FormatException {
       return null;

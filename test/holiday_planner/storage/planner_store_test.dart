@@ -131,5 +131,22 @@ void main() {
       expect(loaded.added, isEmpty);
       expect(loaded.removed, isEmpty);
     });
+
+    test('저장된 값이 문자열이 아니면 예외 없이 학교는 null, 보정은 빈 값이다', () async {
+      SharedPreferences.setMockInitialValues({
+        'holiday_planner.school': 42,
+        'holiday_planner.overrides.7010001': true,
+      });
+      final store = SharedPreferencesPlannerStore(
+        await SharedPreferences.getInstance(),
+      );
+
+      final school = await store.loadSchool();
+      final loaded = await store.loadOverrides('7010001');
+
+      expect(school, isNull);
+      expect(loaded.added, isEmpty);
+      expect(loaded.removed, isEmpty);
+    });
   });
 }
