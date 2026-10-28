@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shelf/shelf.dart';
 
 import '../core/calendar_date.dart';
+import '../core/planner_calendar.dart';
 import '../core/school.dart';
 import '../core/validation.dart';
 import 'preregistration_store.dart';
@@ -25,7 +26,7 @@ Handler createApiHandler({
 }) {
   return (Request request) async {
     final stopwatch = Stopwatch()..start();
-    final outcome = await _dispatch(request, neis, preregistrations);
+    final outcome = await _dispatch(request, neis, holidays, preregistrations);
     logger.request(
       routeTemplate: outcome.route,
       status: outcome.response.statusCode,
@@ -39,6 +40,7 @@ Handler createApiHandler({
 Future<_Outcome> _dispatch(
   Request request,
   NeisSource neis,
+  HolidaySource holidays,
   PreregistrationStore preregistrations,
 ) async {
   var route = 'unmatched';
@@ -52,6 +54,10 @@ Future<_Outcome> _dispatch(
     if (isPost && path == 'api/schools/lookup') {
       route = '/api/schools/lookup';
       return _done(route, await _lookup(request, neis));
+    }
+    if (isPost && path == 'api/calendar') {
+      route = '/api/calendar';
+      return _done(route, await _calendar(request, neis, holidays));
     }
     if (isPost && path == 'api/preregistrations') {
       route = '/api/preregistrations';
@@ -124,6 +130,38 @@ Future<({Response response, String? kind})> _lookup(
   final School? found = await neis.findSchool(code);
   if (found == null) return _error(404, 'not_found');
   return _json(200, {'school': found.toJson()});
+}
+
+const int _calendarSpanDays = 548;
+
+Future<({Response response, String? kind})> _calendar(
+  Request request,
+  NeisSource neis,
+  HolidaySource holidays,
+) async {
+  final body = await _readJsonObject(request);
+  final School school;
+  final CalendarDate from;
+  try {
+    final schoolJson = body['school'];
+    if (schoolJson is! Map<String, Object?>) throw const _BadRequest();
+    school = School.fromJson(schoolJson);
+    from = CalendarDate.parse(_stringField(body, 'from'));
+  } on FormatException {
+    throw const _BadRequest();
+  }
+  final to = from.addDays(_calendarSpanDays);
+  final schedule = await neis.fetchSchedule(school, from, to);
+  final holidayDates = <CalendarDate>{};
+  for (var year = from.year; year <= to.year; year++) {
+    holidayDates.addAll(await holidays.holidaysOfYear(year));
+  }
+  final calendar = PlannerCalendar(
+    scheduleEnd: schedule.lastDate,
+    schoolClosures: schedule.closures,
+    holidays: holidayDates,
+  );
+  return _json(200, calendar.toJson());
 }
 
 Future<({Response response, String? kind})> _preregister(
