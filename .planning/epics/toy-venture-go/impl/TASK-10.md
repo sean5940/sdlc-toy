@@ -143,7 +143,7 @@ batch 를 끝낸 워커가 여기에 옮겨 적는다. 비어 있다는 것 자�
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
 | 1 | V3 충족 · unit test/holiday_planner/analytics/analytics_consent_test.dart (게이트 한 줄 green, tests_run=235) | skip: worktree 에서 graphify MCP 가 hook 에 막혀 호출하지 못했다. 신규 파일 두 개뿐이고 기존 심볼 변경이 없다(신규 export `shouldSendAnalytics`·`Ga4Transport`·`ConsentGatedAnalytics`) | `shouldSendAnalytics` 본문을 `consent != 'denied'` 로 망가뜨리자 `GATE_VERIFY_RESULT=red`, 새 테스트 4건 실패(판별자: 래퍼 출력의 `Failing tests:` 아래 analytics_consent_test.dart 줄 4건). Edit 로 원복한 뒤 `GATE_VERIFY_RESULT=green` 다시 확인(tree 해시가 첫 green 과 같다) | 테스트: test/holiday_planner/analytics/analytics_consent_test.dart ← V3 — 케이스 10개 / 경계값 0·단위 변환 0·판정 순서 2·null 빈값 8·화면 동작 0<br>테스트 이름: 제목 10개 대조, 걸린 것 없음<br>케이스 판단: 시나리오 10개 = 케이스 10개, 모두 V·결함 종류 대응<br>주석 문체: 직역·의인화·자리 0건 |
-| 2 | | | | |
+| 2 | V1 충족 · widget analytics_events_test.dart (CIC-0005 명령 green)<br>V2 충족 · integration privacy_log_test.dart (같은 명령, 3건 모두 green)<br>V5 대기 — device (코드만, 동의 전 요청 0건·동의 뒤 plan_calculated 한 번은 S5 미리보기에서 확인)<br>웹 빌드(`tool/build_holiday_planner_web.sh`)는 실행 권한 거부로 미실행. 메인이 그 스크립트의 컴파일 단계 `flutter build web --release -t lib/main_holiday_planner.dart --dart-define=GA4_MEASUREMENT_ID=G-TEST` 를 직접 돌려 `✓ Built build/web` 을 확인했다(wasm dry run 통과) | skip: worktree 에서 graphify MCP 가 막혀 호출하지 못했다. `createGa4PlannerAnalytics` 시그니처 그대로, 변경은 웹 구현체 내부로 한정(caller 는 main_holiday_planner.dart 한 곳) | 안 돌림: 웹 전용 파일이라 VM 테스트가 닿지 않는다 | 새 테스트 없음(웹 전용, V5 device). 인수 테스트 TC-024·025·033 3건 green, 게이트 한 줄 green(tests_run=235)<br>주석 문체: 직역·의인화·자리 0건 |
 | 3 | | | | |
 
 ## N. Notes
