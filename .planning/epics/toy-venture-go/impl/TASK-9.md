@@ -139,7 +139,7 @@ PR 확인 표 「미확인(사람 확인)」에 남기는 것
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
 | 1 | V1 충족(치환 폴더 검사 지적 코드 0건) · static test/seo/seo_legal_links_test.dart / V2 충족 · static 같은 파일(index·faq 본문 href 단언). 실제 빌드 스크립트와 seo_static.py 는 미확인(무인 환경 allowlist 밖), TC-101 은 사람 확인. gate_verify green(tests_run=221) | skip: 공용 심볼 변경 없음(정적 HTML·테스트만) | 안 돌림 — 링크 문단 제거 시 테스트가 빨개짐은 코드 읽기로만 확인(allowlist 밖 반복 실행 회피) | 테스트: test/seo/seo_legal_links_test.dart ← V1·V2 — 케이스 4개 / 경계값 0·단위 변환 0·판정 순서 0·null 빈값 0·화면 동작 0 (정적 링크 존재 단언, 결함 종류 다섯에 안 들어가나 V1·V2 가 지목해 둔 정적 층 게이트)<br>테스트 이름: 제목 4개 대조, 걸린 것 없음<br>케이스 판단: 시나리오 4개 = 케이스 4개, 모두 V 대응<br>주석 문체: 직역·의인화·자리 0건 |
-| 2 | | | | |
+| 2 | V3 충족 · widget test/holiday_planner/ui/planner_home_legal_links_test.dart(링크 글자·계산 버튼보다 아래·360x800 넘침 없음) + acceptance 36건 전부 통과(TC-toy-venture-go-001·038 포함, `flutter test --tags acceptance ... test/acceptance/toy_venture_go`) / V4 충족 · static gate_verify green(analyze 0건, tests_run=225). 웹 같은 탭 이동은 VM 으로 닿지 않아 TC-101·S5 사람 확인 | skip: 공용 심볼 시그니처 변경 없음(PlannerHomePage 공개 생성자 그대로, build 내부 추가만). 호출처 1곳(holiday_planner_app.dart) | 안 돌림 — 링크 줄 제거 시 테스트가 빨개짐은 코드 읽기로만 확인(반복 실행 회피) | 테스트: test/holiday_planner/ui/planner_home_legal_links_test.dart ← V3 — 케이스 4개 / 경계값 0·단위 변환 0·판정 순서 0·null 빈값 0·화면 동작 4 (링크 늘 보임·계산 버튼 아래 배치·탭 무예외, 360 폭 넘침 둘)<br>테스트 이름: 제목 4개 대조, 걸린 것 없음<br>케이스 판단: 시나리오 4개 = 케이스 4개, 모두 V3 대응 (360 폭 둘은 전제가 다른 쌍: 학교 전/후)<br>주석 문체: 직역·의인화·자리 0건 |
 
 ## N. Notes
 

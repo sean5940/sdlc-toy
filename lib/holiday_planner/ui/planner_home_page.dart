@@ -6,6 +6,8 @@ import '../core/calendar_date.dart';
 import '../core/school.dart';
 import '../core/validation.dart';
 import '../storage/planner_store.dart';
+import 'legal_link_navigation_stub.dart'
+    if (dart.library.js_interop) 'legal_link_navigation_web.dart';
 import 'plan_result_page.dart';
 import 'ux_keys.dart';
 
@@ -384,6 +386,15 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                       ),
                     ),
                   ],
+                  const SizedBox(height: 24),
+                  Wrap(
+                    key: _legalLinksKey,
+                    spacing: 8,
+                    children: [
+                      _legalLink('개인정보처리방침', '/privacy', theme),
+                      _legalLink('운영자 정보', '/operator', theme),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -392,4 +403,14 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       ),
     );
   }
+
+  Widget _legalLink(String label, String path, ThemeData theme) => Semantics(
+    link: true,
+    child: TextButton(
+      onPressed: () => openLegalPage(path),
+      child: Text(label, style: theme.textTheme.bodySmall),
+    ),
+  );
 }
+
+const _legalLinksKey = ValueKey('home-legal-links');
