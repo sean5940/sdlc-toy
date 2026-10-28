@@ -1,0 +1,21 @@
+{
+  "hosting": {
+    "public": "build/web",
+    "cleanUrls": true,
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "rewrites": [
+      {
+        "source": "/api/**",
+        "run": { "serviceId": "holiday-planner-api", "region": "asia-northeast3" }
+      },
+      {
+        "source": "/schools/**",
+        "run": { "serviceId": "holiday-planner-api", "region": "asia-northeast3" }
+      },
+      {
+        "source": "/sitemap-schools.xml",
+        "run": { "serviceId": "holiday-planner-api", "region": "asia-northeast3" }
+      }
+    ]
+  }
+}
