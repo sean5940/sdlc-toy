@@ -24,6 +24,17 @@
     "description": "학교 재량휴업일과 공휴일, 연차를 합쳐 가장 긴 가족 연휴를 계산하는 웹 서비스입니다."
   }
   </script>
+  <style>
+    #analytics-consent-banner {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 1000;
+      box-sizing: border-box; padding: 12px 16px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      background: #fff; border-top: 1px solid #ccc;
+      font-size: 14px; line-height: 1.5;
+    }
+    #analytics-consent-banner[hidden] { display: none; }
+    #analytics-consent-banner p { margin: 0; flex: 1 1 100%; }
+  </style>
 </head>
 <body>
   <main id="seo-landing">
@@ -39,6 +50,29 @@
     <p><a href="/faq">자주 묻는 질문</a></p>
     <p><a href="/privacy">개인정보처리방침</a> · <a href="/operator">운영자 정보</a></p>
   </main>
+  <aside id="analytics-consent-banner" hidden>
+    <p>더 나은 서비스를 위해 방문 통계를 수집해도 될까요? 학교 정보와 이메일은 수집하지 않습니다.</p>
+    <button type="button" id="analytics-consent-accept">동의</button>
+    <button type="button" id="analytics-consent-decline">거절</button>
+    <a href="/privacy">개인정보처리방침</a>
+  </aside>
+  <script>
+    (function () {
+      var banner = document.getElementById('analytics-consent-banner');
+      var key = 'analytics_consent';
+      var saved = null;
+      try { saved = window.localStorage.getItem(key); } catch (e) {}
+      if (saved === null) { banner.hidden = false; }
+      function choose(value) {
+        try { window.localStorage.setItem(key, value); } catch (e) {}
+        banner.hidden = true;
+      }
+      document.getElementById('analytics-consent-accept')
+        .addEventListener('click', function () { choose('granted'); });
+      document.getElementById('analytics-consent-decline')
+        .addEventListener('click', function () { choose('denied'); });
+    })();
+  </script>
   <script>
     window.addEventListener('flutter-first-frame', function () {
       var el = document.getElementById('seo-landing');
