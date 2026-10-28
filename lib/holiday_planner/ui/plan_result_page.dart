@@ -99,45 +99,137 @@ class _PlanResultPageState extends State<PlanResultPage> {
     ),
   );
 
+  Future<void> _applyOverride(
+    ClosureOverrides current,
+    CalendarDate date, {
+    required bool add,
+  }) async {
+    final next = add ? current.add(date) : current.remove(date);
+    setState(() => _overrides = next);
+    await widget.store.saveOverrides(widget.school.schoolCode, next);
+  }
+
+  /// 계산 기간 안 평일 가운데 공휴일이 아닌 날. 휴업일이면 true.
+  List<({CalendarDate date, bool closed})> _correctionDays(
+    ClosureOverrides overrides,
+    CalendarDate scheduleEnd,
+  ) {
+    final closures = overrides.apply(widget.calendar.schoolClosures);
+    final days = <({CalendarDate date, bool closed})>[];
+    for (
+      var d = widget.today;
+      d.compareTo(scheduleEnd) <= 0;
+      d = d.addDays(1)
+    ) {
+      if (d.isWeekend) continue;
+      final closed = closures.contains(d);
+      if (!closed && widget.calendar.holidays.contains(d)) continue;
+      days.add((date: d, closed: closed));
+    }
+    return days;
+  }
+
+  Widget _correctionRow(
+    ClosureOverrides overrides,
+    ({CalendarDate date, bool closed}) day,
+  ) => Row(
+    children: [
+      Text(day.date.toIso()),
+      const SizedBox(width: 8),
+      Text('(${koreanWeekdayLabel(day.date)})'),
+      const Spacer(),
+      if (day.closed)
+        TextButton(
+          key: toyVentureGo02ClosureRemoveButton,
+          onPressed: () => _applyOverride(overrides, day.date, add: false),
+          child: const Text('빼기'),
+        )
+      else
+        TextButton(
+          key: toyVentureGo02ClosureAddButton,
+          onPressed: () => _applyOverride(overrides, day.date, add: true),
+          child: const Text('휴업일로 더하기'),
+        ),
+    ],
+  );
+
+  Widget _unpublishedTail(CalendarDate scheduleEnd) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const SizedBox(height: 8),
+      Text('${scheduleEnd.addDays(1).toIso()} 이후'),
+      _ux(
+        toyVentureGo02UnpublishedLabel,
+        const Text('학사일정 미공개', key: toyVentureGo02UnpublishedLabel),
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final overrides = _overrides;
     final plan = overrides == null ? null : _plan(overrides);
+    final scheduleEnd = widget.calendar.scheduleEnd;
+    final days = overrides != null && plan != null && scheduleEnd != null
+        ? _correctionDays(overrides, scheduleEnd)
+        : const <({CalendarDate date, bool closed})>[];
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _ux(
-                    toyVentureGo02EditInputsLink,
-                    TextButton(
-                      key: toyVentureGo02EditInputsLink,
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('학교·연차 바꾸기'),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.all(16),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _ux(
+                          toyVentureGo02EditInputsLink,
+                          TextButton(
+                            key: toyVentureGo02EditInputsLink,
+                            onPressed: () => Navigator.of(context).pop(),
+                            child: const Text('학교·연차 바꾸기'),
+                          ),
+                        ),
+                        Text(
+                          '${widget.school.name} · '
+                          '${schoolLevelLabel(widget.school.level)}',
+                        ),
+                        if (overrides != null)
+                          if (plan != null)
+                            _planCard(plan)
+                          else
+                            _ux(
+                              toyVentureGo02NoScheduleMessage,
+                              const Text(
+                                '이 학교의 다음 학사일정이 아직 공개되지 않았어요',
+                                key: toyVentureGo02NoScheduleMessage,
+                              ),
+                            ),
+                      ],
                     ),
                   ),
-                  Text(
-                    '${widget.school.name} · '
-                    '${schoolLevelLabel(widget.school.level)}',
+                ),
+                if (overrides != null && days.isNotEmpty)
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    sliver: SliverList.builder(
+                      itemCount: days.length,
+                      itemBuilder: (context, i) =>
+                          _correctionRow(overrides, days[i]),
+                    ),
                   ),
-                  if (overrides != null)
-                    if (plan != null)
-                      _planCard(plan)
-                    else
-                      _ux(
-                        toyVentureGo02NoScheduleMessage,
-                        const Text(
-                          '이 학교의 다음 학사일정이 아직 공개되지 않았어요',
-                          key: toyVentureGo02NoScheduleMessage,
-                        ),
-                      ),
-                ],
-              ),
+                if (plan != null && scheduleEnd != null)
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    sliver: SliverToBoxAdapter(
+                      child: _unpublishedTail(scheduleEnd),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),

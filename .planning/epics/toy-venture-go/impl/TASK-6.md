@@ -134,7 +134,7 @@ batch 를 끝낸 워커가 여기에 옮겨 적는다. 채팅으로만 보고하
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
 | 1 | V1 코드 반영 · widget plan_result_test.dart 미실행(래퍼가 acceptance 태그 제외, satisfied: not-yet) / V2 중 TC-012 부분 같은 사유로 미실행(`이후` 줄은 batch 2) / V5 plan_calculated 코드 반영, analytics_events_test.dart·leave_input_test.dart 미실행 / V6 static 래퍼 analyze green (GATE_VERIFY_RESULT=green, tests_run=217) | skip: worktree 에서 graphify MCP 차단. 공개 심볼 변경 없음(private State 내부만 수정) | 안 돌림: 새 테스트 없음, 기존 인수 테스트가 래퍼에서 빠짐 | 테스트: 새로 쓰지 않음(기존 인수 테스트 plan_result_test.dart 가 판정을 단언. 순수 함수 planBreak 는 core 에 이미 있어 화면은 그 결과를 표시만 한다)<br>주석 문체: 직역·의인화·자리 0건 |
-| 2 | | | | |
+| 2 | V2 `이후`·미공개 줄 코드 반영 · widget plan_result_test.dart 미실행(래퍼가 acceptance 태그 제외, satisfied: not-yet) / V3 보정 목록·버튼 코드 반영 · widget closure_override_test.dart 미실행(같은 사유, not-yet) / V5 보정 뒤 이벤트는 `_eventSent` 로 한 번, analytics_events_test.dart 미실행(not-yet) / V6 static 래퍼 analyze green (GATE_VERIFY_RESULT=green, tests_run=217) | skip: worktree 에서 graphify MCP 차단. 공개 심볼 변경 없음(private State 내부만 수정) | 안 돌림: 새 테스트 없음, 기존 인수 테스트가 래퍼에서 빠짐 | 테스트: 새로 쓰지 않음(기존 인수 테스트 closure_override_test.dart 가 판정을 단언. 줄 구성 판정은 화면 안 평일·공휴일 걸러내기이며 인수 테스트가 소유)<br>주석 문체: 직역·의인화·자리 0건 |
 | 3 | | | | |
 | 4 | | | | |
 
