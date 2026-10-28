@@ -6,6 +6,7 @@ import '../core/calendar_date.dart';
 import '../core/planner_calendar.dart';
 import '../core/school.dart';
 import '../storage/planner_store.dart';
+import 'report_dialog.dart';
 import 'ux_keys.dart';
 
 class PlanResultPage extends StatefulWidget {
@@ -63,6 +64,11 @@ class _PlanResultPageState extends State<PlanResultPage> {
     schoolClosures: overrides.apply(widget.calendar.schoolClosures),
     leaveDays: widget.leaveDays,
   );
+
+  void _openReport() {
+    widget.analytics.logEvent(scheduleReportClickEvent);
+    showDialog<void>(context: context, builder: (_) => const ReportDialog());
+  }
 
   Widget _ux(Key key, Widget child) =>
       Semantics(identifier: uxKeyValue(key), container: true, child: child);
@@ -209,6 +215,21 @@ class _PlanResultPageState extends State<PlanResultPage> {
                                 key: toyVentureGo02NoScheduleMessage,
                               ),
                             ),
+                        _ux(
+                          toyVentureGo02NoticeCheck,
+                          const KeyedSubtree(
+                            key: toyVentureGo02NoticeCheck,
+                            child: Text('학교 공지로 날짜를 확인하세요'),
+                          ),
+                        ),
+                        _ux(
+                          toyVentureGo02ReportLink,
+                          TextButton(
+                            key: toyVentureGo02ReportLink,
+                            onPressed: _openReport,
+                            child: const Text('학사일정 오류 신고'),
+                          ),
+                        ),
                       ],
                     ),
                   ),
