@@ -37,10 +37,40 @@ class HttpPlannerApi implements PlannerApi {
   final Uri baseUri;
 
   @override
-  Future<List<School>> searchSchools(String query) async => const [];
+  Future<List<School>> searchSchools(String query) async {
+    final response = await _post('/api/schools/search', {'query': query});
+    final json = _decodeObject(response);
+    try {
+      final schools = json['schools'] as List<Object?>;
+      return [
+        for (final school in schools)
+          School.fromJson(school as Map<String, Object?>),
+      ];
+    } on FormatException {
+      throw PlannerServerError(statusCode: response.statusCode);
+    } on TypeError {
+      throw PlannerServerError(statusCode: response.statusCode);
+    }
+  }
 
   @override
-  Future<School?> lookupSchool(String schoolCode) async => null;
+  Future<School?> lookupSchool(String schoolCode) async {
+    final http.Response response;
+    try {
+      response = await _post('/api/schools/lookup', {'schoolCode': schoolCode});
+    } on PlannerServerError catch (error) {
+      if (error.statusCode == 404) return null;
+      rethrow;
+    }
+    final json = _decodeObject(response);
+    try {
+      return School.fromJson(json['school'] as Map<String, Object?>);
+    } on FormatException {
+      throw PlannerServerError(statusCode: response.statusCode);
+    } on TypeError {
+      throw PlannerServerError(statusCode: response.statusCode);
+    }
+  }
 
   @override
   Future<PlannerCalendar> fetchCalendar(
