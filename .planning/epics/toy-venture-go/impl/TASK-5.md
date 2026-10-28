@@ -162,7 +162,7 @@ batch 4 구현 요지: `main()` 을 `async` 로 바꾼다. 순서는 `WidgetsFlu
 
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
-| 1 | | | | |
+| 1 | batch 1 에 매핑된 V 없음(V5 static 의 analyze 는 batch 마다 확인). V5 analyze 충족 · static gate_verify.sh (analyze 통과) | skip: 시그니처 불변·본문만 채움(plan 5절 fan-in 항목과 같음). 현재 호출자 없음, worktree 에서 graphify MCP 차단 | 스텁 `''` 로 되돌리면 새 테스트 3개가 모두 red(gate_verify red, 실패 3건), 복원 뒤 green | 테스트: test/holiday_planner/ui/ux_keys_test.dart ← V1~V4 의 시맨틱 식별자 전제(plan 4절 끝 문단) — 케이스 3개 / 경계값 0·단위 변환 3·판정 순서 0·null 빈값 0·화면 동작 0<br>테스트 이름: 제목 3개 대조, 걸린 것 없음<br>케이스 판단: 시나리오 3개 = 케이스 3개, 모두 V·결함 종류 대응<br>주석 문체: 직역·의인화·자리 0건 |
 | 2 | | | | |
 | 3 | | | | |
 | 4 | | | | |

@@ -103,4 +103,4 @@ const Key toyVentureGo04ReportCloseButton = Key(
   'ux.toy_venture_go.04.report_close_button',
 );
 
-String uxKeyValue(Key key) => '';
+String uxKeyValue(Key key) => (key as ValueKey<String>).value;
