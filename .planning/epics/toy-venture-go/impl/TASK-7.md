@@ -124,7 +124,7 @@ batch 1 에서 이미 화면에 보이는 시트(가격·구매)가 나온다. b
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
 | 1 | V1 충족 추정 · widget alert_sheet_test TC-020·021 (gate_verify 래퍼는 acceptance 태그를 안 돌려 미실행, 시험 파일의 Key·문구·초점 기대를 읽고 대조) / V4 앞 네 이벤트까지 코드 반영, 실행 미확인 | skip: 서명 불변의 내부 구현(AlertSheet 생성자 그대로), worktree 에서 graphify 막힘 | 안 돌림 — 인수 시험을 래퍼가 실행하지 않음 | 테스트: 미작성 — 새 파일 없음, 화면 동작 판정은 기존 acceptance 시험이 받음<br>테스트 이름: 새 제목 0개<br>케이스 판단: 새 케이스 0개<br>주석 문체: 직역·의인화·자리 0건 |
-| 2 | | | | |
+| 2 | V2 충족 · widget alert_sheet_test TC-022·023 green / V3 충족 · widget request_state_test TC-027(다)·029(나) green (TC-028 포함 3건 green) / V4 충족 · widget analytics_events_test TC-025 green (024 포함 2건). 게이트 래퍼 green(tests_run=217), 인수 시험은 파일별 `flutter test` 로 따로 돌림 | skip: 서명 불변의 내부 구현(AlertSheet 생성자 그대로), worktree 에서 graphify 막힘 | 안 돌림 — 기존 인수 시험이 기대를 이미 담고 있어 구현 전 실패 상태는 따로 만들지 않음 | 테스트: 미작성 — 새 파일 없음, 화면 동작 판정은 기존 acceptance 시험이 받음<br>테스트 이름: 새 제목 0개<br>케이스 판단: 새 케이스 0개<br>주석 문체: 직역·의인화·자리 0건 |
 | 3 | | | | |
 
 ## N. Notes
