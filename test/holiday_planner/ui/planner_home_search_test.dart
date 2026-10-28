@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sdlc_toy/holiday_planner/core/school.dart';
 import 'package:sdlc_toy/holiday_planner/storage/planner_store.dart';
 import 'package:sdlc_toy/holiday_planner/ui/ux_keys.dart';
 
@@ -10,6 +11,15 @@ Future<void> searchFor(WidgetTester tester, String query) async {
   await tester.pump();
   await tester.tap(find.byKey(toyVentureGo01SchoolSearchButton));
   await tester.pumpAndSettle();
+}
+
+/// 학교 코드 조회만 5초 늦게 끝낸다. 조회를 기다리는 사이 사용자가 학교를 고를 틈이 생긴다.
+class _SlowLookupApi extends FakePlannerApi {
+  @override
+  Future<School?> lookupSchool(String schoolCode) async {
+    await Future<void>.delayed(const Duration(seconds: 5));
+    return super.lookupSchool(schoolCode);
+  }
 }
 
 void main() {
@@ -116,6 +126,29 @@ void main() {
     expect(find.byKey(toyVentureGo01SelectedSchoolBadge), findsOneWidget);
     expect(find.byKey(toyVentureGo01LeaveDaysInput), findsOneWidget);
     expect((await store.loadSchool())?.schoolCode, '7010001');
+  });
+
+  testWidgets('학교 코드 조회를 기다리는 사이 다른 학교를 고르면 늦게 온 조회 결과가 그 선택을 덮지 않는다', (
+    tester,
+  ) async {
+    api = _SlowLookupApi();
+    await pumpHome(
+      tester,
+      api: api,
+      store: store,
+      initialSchoolCode: '7010001',
+    );
+    await searchFor(tester, '예시');
+
+    await tester.tap(find.byKey(toyVentureGo01SchoolPickButton).at(1));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    expect(api.lookupCalls, ['7010001']);
+    expect((await store.loadSchool())?.schoolCode, '7010002');
+    expect(find.byKey(toyVentureGo01SelectedSchoolBadge), findsOneWidget);
+    expect(find.byKey(toyVentureGo01SchoolPickButton), findsNWidgets(2));
   });
 
   testWidgets('검색 결과와 고른 학교 배지와 연차 칸이 시맨틱 식별자로 하나씩 찾아진다', (tester) async {

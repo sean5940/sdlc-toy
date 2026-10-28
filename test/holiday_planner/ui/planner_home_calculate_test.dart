@@ -140,6 +140,37 @@ void main() {
     );
   });
 
+  testWidgets('계산을 누르고 응답을 기다리는 동안 다른 학교의 고르기 버튼과 검색 버튼을 누를 수 없다', (
+    tester,
+  ) async {
+    await pumpHome(tester, api: api, store: store);
+    await tester.enterText(find.byKey(toyVentureGo01SchoolSearchInput), '예시');
+    await tester.pump();
+    await tester.tap(find.byKey(toyVentureGo01SchoolSearchButton));
+    await tester.pumpAndSettle();
+    await enterLeaveDays(tester, '2');
+
+    api.delay = _slow;
+    await tester.tap(find.byKey(toyVentureGo01CalculateButton));
+    await tester.pump(const Duration(seconds: 1));
+
+    final pickButtons = find.byKey(toyVentureGo01SchoolPickButton);
+    expect(pickButtons, findsNWidgets(2));
+    for (final element in pickButtons.evaluate()) {
+      expect((element.widget as ButtonStyleButton).onPressed, isNull);
+    }
+    expect(
+      tester
+          .widget<ButtonStyleButton>(
+            find.byKey(toyVentureGo01SchoolSearchButton),
+          )
+          .onPressed,
+      isNull,
+    );
+
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('계산이 실패하면 안내와 다시 시도가 나오고 입력은 남으며 다시 시도하면 같은 학교와 날짜로 결과가 열린다', (
     tester,
   ) async {

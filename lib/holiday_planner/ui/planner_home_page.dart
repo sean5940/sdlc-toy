@@ -57,20 +57,22 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   }
 
   /// 화면 진입 이벤트를 보내고, 저장된 학교와 `?school=` 로 온 학교를 복원한다.
+  /// 기다리는 사이 사용자가 학교를 직접 골랐으면 그 선택을 덮어쓰지 않는다.
   Future<void> _start() async {
     widget.analytics.logEvent(schoolSelectViewEvent);
     final saved = await widget.store.loadSchool();
     if (!mounted) return;
-    if (saved != null) _setSelected(saved);
+    if (saved != null && _selected == null) _setSelected(saved);
     final code = widget.initialSchoolCode;
     if (code == null) return;
+    final before = _selected;
     final School? found;
     try {
       found = await widget.api.lookupSchool(code);
     } on PlannerApiException {
       return;
     }
-    if (!mounted || found == null) return;
+    if (!mounted || found == null || !identical(_selected, before)) return;
     await widget.store.saveSchool(found);
     if (!mounted) return;
     _setSelected(found);
@@ -240,7 +242,8 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
               toyVentureGo01SchoolPickButton,
               FilledButton(
                 key: toyVentureGo01SchoolPickButton,
-                onPressed: () => _pick(school),
+                // 계산 중에 학교가 바뀌면 화면과 다른 학교로 결과가 열리므로 막는다.
+                onPressed: _calculating ? null : () => _pick(school),
                 child: const Text('고르기'),
               ),
             ),
@@ -299,7 +302,9 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                         toyVentureGo01SchoolSearchButton,
                         FilledButton(
                           key: toyVentureGo01SchoolSearchButton,
-                          onPressed: _searching ? null : _search,
+                          onPressed: _searching || _calculating
+                              ? null
+                              : _search,
                           child: _searching
                               ? _busyLabel('찾는 중')
                               : const Text('검색'),
