@@ -3,7 +3,9 @@ final RegExp _digitsOnly = RegExp(r'^[0-9]+$');
 int? parseLeaveDays(String input) {
   final text = input.trim();
   if (!_digitsOnly.hasMatch(text)) return null;
-  final value = int.parse(text);
+  // 숫자만 있어도 정수 범위를 넘으면 parse 가 예외를 내므로 tryParse 로 받는다.
+  final value = int.tryParse(text);
+  if (value == null) return null;
   return value <= 25 ? value : null;
 }
 

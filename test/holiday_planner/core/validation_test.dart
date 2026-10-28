@@ -22,6 +22,10 @@ void main() {
     test('앞뒤 공백은 떼고 앞자리 0 은 숫자로 읽어 3 과 7 이 나온다', () {
       expect([parseLeaveDays(' 3 '), parseLeaveDays('007')], [3, 7]);
     });
+
+    test('정수 범위를 넘는 긴 숫자열은 예외 없이 값이 없다', () {
+      expect(parseLeaveDays('99999999999999999999'), isNull);
+    });
   });
 
   group('isSearchableQuery', () {
