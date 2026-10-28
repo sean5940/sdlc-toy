@@ -81,7 +81,7 @@ void main() {
   ) async {
     await pumpHome(tester, api: api, store: store);
 
-    for (final input in ['26', '2.5']) {
+    for (final input in ['-1', '26', '2.5']) {
       await enterLeaveDays(tester, input);
       await tapCalculate(tester);
 
@@ -196,6 +196,25 @@ void main() {
       matching: find.byType(EditableText),
     );
     expect(tester.widget<EditableText>(editable).controller.text, '예시');
+  });
+
+  testWidgets('검색이 실패한 뒤 검색어를 고쳐도 다시 시도는 실패했던 검색어로 한 번 더 부른다', (tester) async {
+    store = InMemoryPlannerStore();
+    api.searchError = const PlannerServerError(statusCode: 502);
+    await pumpHome(tester, api: api, store: store);
+    await tester.enterText(find.byKey(toyVentureGo01SchoolSearchInput), '예시');
+    await tester.pump();
+    await tester.tap(find.byKey(toyVentureGo01SchoolSearchButton));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(toyVentureGo01SchoolSearchInput), '다른학교');
+    await tester.pump();
+    api.searchError = null;
+    await tester.tap(find.byKey(toyVentureGo01RetryButton));
+    await tester.pumpAndSettle();
+
+    expect(api.searchCalls, ['예시', '예시']);
+    expect(find.byKey(toyVentureGo01RequestError), findsNothing);
   });
 
   testWidgets('연차 칸과 계산 버튼과 실패 안내와 다시 시도가 시맨틱 식별자로 하나씩 찾아진다', (tester) async {

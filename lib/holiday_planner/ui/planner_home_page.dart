@@ -90,6 +90,11 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       setState(() => _shortQuery = true);
       return;
     }
+    await _runSearch(query);
+  }
+
+  // 다시 시도가 그사이 바뀐 입력창 글자가 아니라 실패했던 검색어로 부르도록 검색어를 인자로 받는다.
+  Future<void> _runSearch(String query) async {
     setState(() {
       _searching = true;
       _shortQuery = false;
@@ -108,7 +113,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
         _searching = false;
         _failure = error;
         _failureOnCalculate = false;
-        _retry = _search;
+        _retry = () => _runSearch(query);
       });
     }
   }
