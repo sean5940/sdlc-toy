@@ -148,5 +148,10 @@ batch 를 끝낸 워커가 여기에 옮겨 적는다. 비어 있으면 `_N/A_` 
 
 ## N. Notes
 
+- 메인 확인(2026-10-28 재개 세션): 위 표에서 워커가 못 돌린 래퍼 밖 명령을 메인이 돌렸다.
+  - V6 빌드: `dart compile exe bin/holiday_planner_server.dart -o .dart_tool/holiday_planner_server` 성공(실행 파일은 `.dart_tool/` 아래라 커밋하지 않는다).
+  - V2: 인수 TC-034 green. V3: 인수 TC-036 green.
+  - V1: 인수 TC-017·018 green. 같은 명령에 걸린 TC-019 는 106줄 앱 화면 단언(`lookupCalls`)에서 red 이고 href·글자 단언(99·100줄)은 통과했다. 화면 단언은 TASK-5 뒤 green(deferred)이다.
+  - 게이트 래퍼: `GATE_VERIFY_RESULT=green tests_run=165 skipped=0`.
 - 새 단위 시험에는 `acceptance` 태그를 붙이지 않는다. 래퍼가 이 태그를 빼므로 붙이면 시험이 게이트에 안 보인다.
 - 시험 이름 앞머리에 대응하는 TC-ID 를 두면 인수 테스트와 짝이 보인다. `/?school=<code>` 를 받는 동작은 TASK-5 소관이고 이 task 는 링크 문자열만 만든다.
