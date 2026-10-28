@@ -52,31 +52,11 @@ class _RecordingClient {
 MockClient _upstreamMock() => MockClient((request) async {
   if (request.url.host == 'open.neis.go.kr') {
     if (request.url.path.contains('SchoolSchedule')) {
-      return _json({
-        'SchoolSchedule': [
-          {
-            'row': [
-              {'AA_YMD': '20270503', 'SBTR_DD_SC_NM': '휴업일'},
-            ],
-          },
-        ],
-      });
+      return _json(neisScheduleBody([('20270503', '휴업일')]));
     }
-    return _json({
-      'schoolInfo': [
-        {
-          'row': [
-            {
-              'SD_SCHUL_CODE': '7010001',
-              'SCHUL_NM': '예시초등학교',
-              'SCHUL_KND_SC_NM': '초등학교',
-              'ATPT_OFCDC_SC_CODE': 'B10',
-              'ATPT_OFCDC_SC_NM': '서울특별시교육청',
-            },
-          ],
-        },
-      ],
-    });
+    return _json(
+      neisSchoolInfoBody([neisSchoolRow('예시초등학교', '초등학교', '7010001')]),
+    );
   }
   return _json({
     'response': {

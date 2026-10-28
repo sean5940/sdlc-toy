@@ -76,7 +76,7 @@ void main() {
           '${(call.arguments as Map)['location'] ?? (call.arguments as Map)['uri']}',
     ];
     expect(
-      locations.every((location) => Uri.parse(location).path == '/'),
+      locations.every((location) => location == '/'),
       isTrue,
       reason: '구매 버튼이 주소를 바꾸면 안 된다: $locations',
     );

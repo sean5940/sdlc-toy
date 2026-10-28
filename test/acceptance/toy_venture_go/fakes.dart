@@ -49,6 +49,44 @@ final PlannerCalendar cal006 = PlannerCalendar(
   holidays: {d(5, 5)},
 );
 
+/// NEIS 학교 정보 응답의 행 하나.
+Map<String, Object> neisSchoolRow(String name, String kind, String code) => {
+  'SD_SCHUL_CODE': code,
+  'SCHUL_NM': name,
+  'SCHUL_KND_SC_NM': kind,
+  'ATPT_OFCDC_SC_CODE': 'B10',
+  'ATPT_OFCDC_SC_NM': '서울특별시교육청',
+};
+
+/// NEIS `schoolInfo` 꼴 응답 본문. head 와 row 를 따로 담는다.
+Map<String, Object> neisSchoolInfoBody(List<Map<String, Object>> rows) => {
+  'schoolInfo': [
+    {
+      'head': [
+        {'list_total_count': rows.length},
+      ],
+    },
+    {'row': rows},
+  ],
+};
+
+/// NEIS `SchoolSchedule` 꼴 응답 본문. 행은 (날짜, 행사명) 쌍이다.
+Map<String, Object> neisScheduleBody(List<(String, String)> rows) => {
+  'SchoolSchedule': [
+    {
+      'head': [
+        {'list_total_count': rows.length},
+      ],
+    },
+    {
+      'row': [
+        for (final (date, name) in rows)
+          {'AA_YMD': date, 'SBTR_DD_SC_NM': name},
+      ],
+    },
+  ],
+};
+
 /// 호출 인자를 종류별로 쌓고, 응답·지연·던질 예외는 시험이 바꾼다.
 class FakePlannerApi implements PlannerApi {
   List<School> searchResult = schools3;

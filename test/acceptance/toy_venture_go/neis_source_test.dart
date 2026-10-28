@@ -19,34 +19,17 @@ http.Response _json(Object body) => http.Response(
   headers: {'content-type': 'application/json; charset=utf-8'},
 );
 
-Map<String, Object> _schoolRow(String name, String kind, String code) => {
-  'SD_SCHUL_CODE': code,
-  'SCHUL_NM': name,
-  'SCHUL_KND_SC_NM': kind,
-  'ATPT_OFCDC_SC_CODE': 'B10',
-  'ATPT_OFCDC_SC_NM': '서울특별시교육청',
-};
-
 void main() {
   test('TC-toy-venture-go-035 NEIS 학교 검색 응답에서 초·중·고만 남기고 유치원은 뺀다', () async {
     final mock = MockClient(
-      (request) async => _json({
-        'schoolInfo': [
-          {
-            'head': [
-              {'list_total_count': 4},
-            ],
-          },
-          {
-            'row': [
-              _schoolRow('예시초등학교', '초등학교', '7010001'),
-              _schoolRow('예시중학교', '중학교', '7010002'),
-              _schoolRow('예시고등학교', '고등학교', '7010003'),
-              _schoolRow('예시유치원', '유치원', '7010004'),
-            ],
-          },
-        ],
-      }),
+      (request) async => _json(
+        neisSchoolInfoBody([
+          neisSchoolRow('예시초등학교', '초등학교', '7010001'),
+          neisSchoolRow('예시중학교', '중학교', '7010002'),
+          neisSchoolRow('예시고등학교', '고등학교', '7010003'),
+          neisSchoolRow('예시유치원', '유치원', '7010004'),
+        ]),
+      ),
     );
 
     final found = await HttpNeisSource(
@@ -66,22 +49,13 @@ void main() {
 
   test('TC-toy-venture-go-036 학사일정 응답에서 휴업일과 마지막 날을 읽어 계산 자료로 돌려준다', () async {
     final mock = MockClient(
-      (request) async => _json({
-        'SchoolSchedule': [
-          {
-            'head': [
-              {'list_total_count': 3},
-            ],
-          },
-          {
-            'row': [
-              {'AA_YMD': '20270503', 'SBTR_DD_SC_NM': '휴업일'},
-              {'AA_YMD': '20270504', 'SBTR_DD_SC_NM': '휴업일'},
-              {'AA_YMD': '20270430', 'SBTR_DD_SC_NM': '해당없음'},
-            ],
-          },
-        ],
-      }),
+      (request) async => _json(
+        neisScheduleBody([
+          ('20270503', '휴업일'),
+          ('20270504', '휴업일'),
+          ('20270430', '해당없음'),
+        ]),
+      ),
     );
 
     final schedule = await HttpNeisSource(

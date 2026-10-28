@@ -15,7 +15,12 @@ const Duration _slow = Duration(seconds: 2);
 /// 입력 칸에 들어 있는 글자. 칸이 없으면 단언 실패로 끝난다.
 String? fieldText(WidgetTester tester, Key key) {
   expect(find.byKey(key), findsOneWidget, reason: '$key 입력 칸이 화면에 하나 있어야 한다');
-  return tester.widget<TextField>(find.byKey(key)).controller?.text;
+  final editable = find.descendant(
+    of: find.byKey(key),
+    matching: find.byType(EditableText),
+  );
+  expect(editable, findsOneWidget, reason: '$key 안에 글자 입력 위젯이 하나 있어야 한다');
+  return tester.widget<EditableText>(editable).controller.text;
 }
 
 /// 버튼을 누르고 1초 뒤 진행 표시와 비활성을 확인한 다음, 다시 눌러도 요청이 늘지 않는지 본다.
@@ -118,7 +123,13 @@ void main() {
     expect(find.byType(PlanResultPage), findsOneWidget);
     expect(rig.api.calendarCalls, hasLength(2));
     final calls = rig.api.calendarCalls;
-    expect(calls[1].school.schoolCode, calls[0].school.schoolCode);
+    final first = calls[0].school;
+    final second = calls[1].school;
+    expect(second.schoolCode, first.schoolCode);
+    expect(second.officeCode, first.officeCode);
+    expect(second.officeName, first.officeName);
+    expect(second.name, first.name);
+    expect(second.level, first.level);
     expect(calls[1].from, calls[0].from);
   });
 
