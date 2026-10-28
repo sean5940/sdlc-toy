@@ -2,11 +2,13 @@ import 'dart:convert';
 
 import 'package:shelf/shelf.dart';
 
+import '../core/break_planner.dart';
 import '../core/calendar_date.dart';
 import '../core/planner_calendar.dart';
 import '../core/school.dart';
 import '../core/validation.dart';
 import 'preregistration_store.dart';
+import 'school_pages.dart';
 import 'server_logger.dart';
 import 'sources.dart';
 
@@ -24,9 +26,17 @@ Handler createApiHandler({
   required Uri siteBaseUrl,
   CalendarDate Function()? today,
 }) {
+  final clock = today ?? _koreaToday;
   return (Request request) async {
     final stopwatch = Stopwatch()..start();
-    final outcome = await _dispatch(request, neis, holidays, preregistrations);
+    final outcome = await _dispatch(
+      request,
+      neis,
+      holidays,
+      preregistrations,
+      siteBaseUrl,
+      clock,
+    );
     logger.request(
       routeTemplate: outcome.route,
       status: outcome.response.statusCode,
@@ -42,11 +52,26 @@ Future<_Outcome> _dispatch(
   NeisSource neis,
   HolidaySource holidays,
   PreregistrationStore preregistrations,
+  Uri siteBaseUrl,
+  CalendarDate Function() today,
 ) async {
   var route = 'unmatched';
   try {
     final path = request.url.path;
     final isPost = request.method == 'POST';
+    if (request.method == 'GET' && path == 'sitemap-schools.xml') {
+      route = '/sitemap-schools.xml';
+      return _done(route, await _sitemap(neis, siteBaseUrl));
+    }
+    if (request.method == 'GET' && path.startsWith('schools/')) {
+      route = '/schools/:code';
+      final code = _schoolCodePattern.firstMatch(path)?.group(1);
+      if (code == null) return _done(route, _schoolNotFound());
+      return _done(
+        route,
+        await _schoolPage(code, neis, holidays, siteBaseUrl, today()),
+      );
+    }
     if (isPost && path == 'api/schools/search') {
       route = '/api/schools/search';
       return _done(route, await _search(request, neis));
@@ -150,18 +175,97 @@ Future<({Response response, String? kind})> _calendar(
   } on FormatException {
     throw const _BadRequest();
   }
+  return _json(
+    200,
+    (await _calendarFor(neis, holidays, school, from)).toJson(),
+  );
+}
+
+Future<PlannerCalendar> _calendarFor(
+  NeisSource neis,
+  HolidaySource holidays,
+  School school,
+  CalendarDate from,
+) async {
   final to = from.addDays(_calendarSpanDays);
   final schedule = await neis.fetchSchedule(school, from, to);
   final holidayDates = <CalendarDate>{};
   for (var year = from.year; year <= to.year; year++) {
     holidayDates.addAll(await holidays.holidaysOfYear(year));
   }
-  final calendar = PlannerCalendar(
+  return PlannerCalendar(
     scheduleEnd: schedule.lastDate,
     schoolClosures: schedule.closures,
     holidays: holidayDates,
   );
-  return _json(200, calendar.toJson());
+}
+
+final RegExp _schoolCodePattern = RegExp(r'^schools/([0-9A-Za-z]{1,20})$');
+
+CalendarDate _koreaToday() => CalendarDate.fromDateTime(
+  DateTime.now().toUtc().add(const Duration(hours: 9)),
+);
+
+({Response response, String? kind}) _schoolNotFound() => (
+  response: Response.notFound(
+    '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>학교를 찾을 수 없어요</title></head><body><p>학교를 찾을 수 없어요</p></body></html>',
+    headers: {'content-type': 'text/html; charset=utf-8'},
+  ),
+  kind: 'not_found',
+);
+
+Future<({Response response, String? kind})> _schoolPage(
+  String code,
+  NeisSource neis,
+  HolidaySource holidays,
+  Uri siteBaseUrl,
+  CalendarDate today,
+) async {
+  final school = await neis.findSchool(code);
+  if (school == null) return _schoolNotFound();
+  final calendar = await _calendarFor(neis, holidays, school, today);
+  final html = renderSchoolIndexPage(
+    school: school,
+    upcomingClosures: upcomingClosures(
+      today: today,
+      scheduleEnd: calendar.scheduleEnd,
+      schoolClosures: calendar.schoolClosures,
+    ),
+    hints: breakHints(
+      today: today,
+      scheduleEnd: calendar.scheduleEnd,
+      holidays: calendar.holidays,
+      schoolClosures: calendar.schoolClosures,
+    ),
+    siteBaseUrl: siteBaseUrl,
+  );
+  return (
+    response: Response.ok(
+      html,
+      headers: {
+        'content-type': 'text/html; charset=utf-8',
+        'cache-control': 'public, max-age=3600, s-maxage=86400',
+      },
+    ),
+    kind: null,
+  );
+}
+
+Future<({Response response, String? kind})> _sitemap(
+  NeisSource neis,
+  Uri siteBaseUrl,
+) async {
+  final xml = renderSchoolSitemap(
+    schools: await neis.allSchools(),
+    siteBaseUrl: siteBaseUrl,
+  );
+  return (
+    response: Response.ok(
+      xml,
+      headers: {'content-type': 'application/xml; charset=utf-8'},
+    ),
+    kind: null,
+  );
 }
 
 Future<({Response response, String? kind})> _preregister(
