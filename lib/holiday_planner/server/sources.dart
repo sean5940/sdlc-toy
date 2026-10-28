@@ -196,12 +196,73 @@ class HttpNeisSource implements NeisSource {
   }
 }
 
+const Duration _holidayCacheTtl = Duration(hours: 24);
+
 class HttpKasiHolidaySource implements HolidaySource {
-  HttpKasiHolidaySource({required this.client, required this.serviceKey});
+  HttpKasiHolidaySource({
+    required this.client,
+    required this.serviceKey,
+    this.timeout = _defaultTimeout,
+    this.now = DateTime.now,
+  });
 
   final http.Client client;
   final String serviceKey;
+  final Duration timeout;
+  final DateTime Function() now;
+
+  final Map<int, ({Set<CalendarDate> holidays, DateTime storedAt})> _cache = {};
 
   @override
-  Future<Set<CalendarDate>> holidaysOfYear(int year) async => const {};
+  Future<Set<CalendarDate>> holidaysOfYear(int year) async {
+    final cached = _cache[year];
+    if (cached != null &&
+        now().difference(cached.storedAt) < _holidayCacheTtl) {
+      return Set.of(cached.holidays);
+    }
+    final holidays = await _guard(() => _fetch(year));
+    _cache[year] = (holidays: holidays, storedAt: now());
+    return Set.of(holidays);
+  }
+
+  Future<Set<CalendarDate>> _fetch(int year) async {
+    final uri = Uri.https(
+      'apis.data.go.kr',
+      '/B090041/openapi/service/SpcdeInfoService/getRestDeInfo',
+      {
+        'serviceKey': serviceKey,
+        'solYear': '$year',
+        'numOfRows': '100',
+        '_type': 'json',
+      },
+    );
+    final body = await _getJson(client, uri, timeout);
+    final response =
+        (body as Map<String, Object?>)['response'] as Map<String, Object?>;
+    final header = response['header'] as Map<String, Object?>?;
+    if (header != null && '${header['resultCode']}' != '00') {
+      throw const UpstreamFailure();
+    }
+    final items = (response['body'] as Map<String, Object?>)['items'];
+    final item = items is Map<String, Object?> ? items['item'] : null;
+    final entries = switch (item) {
+      null => const <Object?>[],
+      List<Object?>() => item,
+      _ => [item],
+    };
+    final holidays = <CalendarDate>{};
+    for (final entry in entries) {
+      final map = entry as Map<String, Object?>;
+      if (map['isHoliday'] != 'Y') continue;
+      final locdate = '${map['locdate']}';
+      if (locdate.length != 8) throw const UpstreamFailure();
+      holidays.add(
+        CalendarDate.parse(
+          '${locdate.substring(0, 4)}-${locdate.substring(4, 6)}-'
+          '${locdate.substring(6, 8)}',
+        ),
+      );
+    }
+    return holidays;
+  }
 }
