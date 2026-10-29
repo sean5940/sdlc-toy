@@ -7,18 +7,36 @@ import 'package:web/web.dart' as web;
 import 'analytics_consent.dart';
 import 'planner_analytics.dart';
 
-PlannerAnalytics createGa4PlannerAnalytics({required String measurementId}) =>
-    ConsentGatedAnalytics(
-      measurementId: measurementId,
-      readConsent: _readConsent,
-      transport: _WebGa4Transport(),
+PlannerAnalytics createGa4PlannerAnalytics({required String measurementId}) {
+  final analytics = ConsentGatedAnalytics(
+    measurementId: measurementId,
+    readConsent: _readConsent,
+    transport: _WebGa4Transport(),
+  );
+  try {
+    web.window.addEventListener(
+      'analytics-consent-change',
+      ((web.Event _) => analytics.onConsentChanged()).toJS,
     );
+  } catch (_) {
+    // 리스너를 못 달아도 다음 이벤트가 동의를 읽어 대기열을 보낸다.
+  }
+  return analytics;
+}
 
 String? _readConsent() {
   try {
     return web.window.localStorage.getItem('analytics_consent');
   } catch (_) {
     return null;
+  }
+}
+
+Map<String, Object> _withSmoke(Map<String, Object> parameters) {
+  try {
+    return withSmokeMarker(parameters, web.window.location.search);
+  } catch (_) {
+    return parameters;
   }
 }
 
@@ -48,7 +66,7 @@ class _WebGa4Transport implements Ga4Transport {
     globalContext.callMethodVarArgs<JSAny?>('gtag'.toJS, [
       'event'.toJS,
       name.toJS,
-      parameters.jsify(),
+      _withSmoke(parameters).jsify(),
     ]);
   }
 }

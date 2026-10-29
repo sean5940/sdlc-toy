@@ -63,6 +63,47 @@ void main() {
     );
   });
 
+  test('동의 버튼에는 data-sdlc-consent=accept, 거절 버튼에는 decline 속성이 있다', () {
+    expect(
+      RegExp(
+        r'<button\b[^>]*id="analytics-consent-accept"[^>]*data-sdlc-consent="accept"',
+      ).hasMatch(index),
+      isTrue,
+    );
+    expect(
+      RegExp(
+        r'<button\b[^>]*id="analytics-consent-decline"[^>]*data-sdlc-consent="decline"',
+      ).hasMatch(index),
+      isTrue,
+    );
+  });
+
+  test('선택을 localStorage 에 쓴 다음에 analytics-consent-change 이벤트를 보낸다', () {
+    final choose = RegExp(
+      r'function choose\(value\) \{(.*?)\n      \}',
+      dotAll: true,
+    ).firstMatch(index);
+
+    expect(choose, isNotNull);
+    final body = choose!.group(1)!;
+    final setItem = body.indexOf('setItem');
+    final dispatch = body.indexOf(
+      "dispatchEvent(new Event('analytics-consent-change'))",
+    );
+    expect(setItem, greaterThanOrEqualTo(0));
+    expect(dispatch, greaterThan(setItem));
+  });
+
+  test('웹 어댑터 소스는 동의 변경 알림을 듣고 대기열 전송과 스모크 표식을 쓴다', () {
+    final adapter = File(
+      'lib/holiday_planner/analytics/ga4_planner_analytics_web.dart',
+    ).readAsStringSync();
+
+    expect(adapter, contains('analytics-consent-change'));
+    expect(adapter, contains('onConsentChanged'));
+    expect(adapter, contains('withSmokeMarker'));
+  });
+
   test('배너를 더한 정적 파일 여섯 개를 치환해 검사해도 지적 코드가 없다', () {
     final dir = Directory.systemTemp.createTempSync('seo_banner_');
     addTearDown(() => dir.deleteSync(recursive: true));
