@@ -52,8 +52,8 @@
   </main>
   <aside id="analytics-consent-banner" hidden>
     <p>더 나은 서비스를 위해 방문 통계를 수집해도 될까요? 학교 정보와 이메일은 수집하지 않습니다.</p>
-    <button type="button" id="analytics-consent-accept">동의</button>
-    <button type="button" id="analytics-consent-decline">거절</button>
+    <button type="button" id="analytics-consent-accept" data-sdlc-consent="accept">동의</button>
+    <button type="button" id="analytics-consent-decline" data-sdlc-consent="decline">거절</button>
     <a href="/privacy">개인정보처리방침</a>
   </aside>
   <script>
@@ -66,6 +66,7 @@
       function choose(value) {
         try { window.localStorage.setItem(key, value); } catch (e) {}
         banner.hidden = true;
+        window.dispatchEvent(new Event('analytics-consent-change'));
       }
       document.getElementById('analytics-consent-accept')
         .addEventListener('click', function () { choose('granted'); });
