@@ -131,7 +131,7 @@ V4 의 `typecheck`·`lint`·`test` 는 로컬 게이트(래퍼)가 받습니다.
 | 4 | V3 충족 · static ui_lint 위반 0 · 래퍼 green. V2(integration notFound.spec.ts)는 이 무인 세션에서 브라우저·빌드를 돌리지 않아 미실행 — 오케스트레이터 몫. V1 빌드 확인도 미실행(batch 6 까지 이어서 확인할 항목) | skip: AppShell 신규, layout·not-found 는 export 시그니처 변경 없음 | 해당 없음: 판정 로직 없는 배선 | 테스트: 미작성 — 실제 구현을 꽂는 배선이라 떼어낼 판정이 없고 notFound.spec.ts 가 소유한다<br>주석 문체: 직역·의인화·자리 0건 |
 | 5 | V1 일부(세 화면 title) 반영 · static 래퍼 green. 빌드 뒤 title 확인은 batch 6 에서 이어서 한다 | skip: export 시그니처 변경 없음(metadata 상수 추가) | 해당 없음: 판정 로직 없음 | 테스트: 미작성 — 정적 metadata 상수라 판정이 없고 V1 빌드 확인이 소유한다<br>주석 문체: 직역·의인화·자리 0건 |
 | 6 | V4 충족 · unit src/build/guideData.test.ts (학교 코드·기준일 덮기·파일 기준일·없는 파일 던짐) · 래퍼 green. V1 충족 여부는 미실행 — 이 무인 세션에서 빌드 명령이 거부돼 오케스트레이터가 따로 돈다 | skip: loadGuideData·createFixtureGuideDataSource 시그니처는 스텁과 같다(env 기본값만 추가). 호출자는 안내 페이지 하나 | 미실행: 기준일 선택 분기를 되돌리는 변이는 따로 돌리지 않았다. 덮기·파일값 두 케이스가 각각 분기를 문다 | 테스트: src/build/guideData.test.ts ← V4 — 케이스 4개 / 경계값 0·단위 변환 0·판정 순서 0·null 빈값 2·화면 동작 0 (나머지 2개는 fixture 읽기와 없는 파일 던짐)<br>테스트 이름: 제목 4개 대조, 걸린 것 없음<br>케이스 판단: 시나리오 4개 = 케이스 4개, 모두 V 대응<br>주석 문체: 직역·의인화·자리 0건 |
-| 7 | | | | |
+| 7 | V4 firebase.json 충족 · static python3 -m json.tool 성공(public 이 apps/holiday-planner-web/out, rewrite 는 /api/** 하나). task 2절의 `trailingSlash: false` 도 더함. 옛 값을 단언하던 Flutter 시험 두 개를 새 값으로 고친 뒤 래퍼 green(sha=c2b6ca1 위 작업트리) | skip: JSON 설정 파일, export 심볼 없음 | 해당 없음: 판정 로직 없음 | 테스트: test/seo/deploy_config_test.dart 「웹 앱 정적 내보내기를 끝 빗금 없는 깔끔한 주소로 서비스한다」·「API 주소 하나만 Cloud Run 으로 보낸다」(옛 단언을 새 값으로 바꿈)<br>주석 문체: 직역·의인화·자리 0건 |
 
 ## N. Notes
 
