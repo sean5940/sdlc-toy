@@ -8,11 +8,14 @@ import { schoolSelectViewEvent } from '../analytics/events';
 import { PlannerOffline } from '../api/plannerApi';
 import { schoolLevelLabel } from '../core/school';
 import type { School } from '../core/school';
-import { isSearchableQuery, normalizeSearchQuery } from '../core/validation';
+import { isSearchableQuery, normalizeSearchQuery, parseLeaveDays } from '../core/validation';
 import type { ConsentChoice } from '../storage/plannerStore';
 import { usePlanner } from './PlannerProvider';
 import {
+  toyVentureGoR201CalculateButton,
   toyVentureGoR201ConsentAcceptButton,
+  toyVentureGoR201LeaveDaysHint,
+  toyVentureGoR201LeaveDaysInput,
   toyVentureGoR201ConsentBanner,
   toyVentureGoR201ConsentRejectButton,
   toyVentureGoR201RequestError,
@@ -47,6 +50,8 @@ type SearchState =
   | { status: 'done'; results: School[] }
   | { status: 'error'; offline: boolean };
 
+type CalcState = { status: 'idle' } | { status: 'loading' } | { status: 'error'; offline: boolean };
+
 function failureMessage(offline: boolean): string {
   return offline ? '연결이 끊겼어요' : '잠시 후 다시 시도해 주세요';
 }
@@ -58,12 +63,16 @@ function listedSchools(selected: School | null, results: School[]): School[] {
 }
 
 export function SchoolSearchScreen(): React.JSX.Element {
-  const { api, store, analytics } = usePlanner();
+  const { api, store, analytics, calculate } = usePlanner();
   const [query, setQuery] = useState('');
   const [hintWarn, setHintWarn] = useState(false);
   const [search, setSearch] = useState<SearchState>({ status: 'idle' });
   const [selected, setSelected] = useState<School | null>(null);
+  const [leaveText, setLeaveText] = useState('');
+  const [leaveWarn, setLeaveWarn] = useState(false);
+  const [calc, setCalc] = useState<CalcState>({ status: 'idle' });
   const lastQuery = useRef('');
+  const lastCalc = useRef<{ school: School; days: number } | null>(null);
   const viewLogged = useRef(false);
 
   useEffect(() => {
@@ -82,6 +91,7 @@ export function SchoolSearchScreen(): React.JSX.Element {
 
   const runSearch = async (normalized: string): Promise<void> => {
     lastQuery.current = normalized;
+    setCalc((current) => (current.status === 'error' ? { status: 'idle' } : current));
     setSearch({ status: 'loading' });
     try {
       const results = await api.searchSchools(normalized);
@@ -100,6 +110,37 @@ export function SchoolSearchScreen(): React.JSX.Element {
     }
     setHintWarn(false);
     void runSearch(normalizeSearchQuery(query));
+  };
+
+  const runCalculate = async (school: School, days: number): Promise<void> => {
+    lastCalc.current = { school, days };
+    setSearch((current) => (current.status === 'error' ? { status: 'idle' } : current));
+    setCalc({ status: 'loading' });
+    try {
+      await calculate(school, days);
+    } catch (err) {
+      setCalc({ status: 'error', offline: err instanceof PlannerOffline });
+      return;
+    }
+    // 성공하면 calculate 가 결과 화면으로 옮기므로 이 화면은 곧 사라진다. 그 전까지 진행 표시를 지운다.
+    setCalc({ status: 'idle' });
+  };
+
+  const submitCalculate = (event: React.FormEvent): void => {
+    event.preventDefault();
+    if (selected === null || calc.status === 'loading') return;
+    const days = parseLeaveDays(leaveText);
+    if (days === null) {
+      setLeaveWarn(true);
+      return;
+    }
+    setLeaveWarn(false);
+    void runCalculate(selected, days);
+  };
+
+  const retryCalculate = (): void => {
+    const last = lastCalc.current;
+    if (last !== null) void runCalculate(last.school, last.days);
   };
 
   const pick = (school: School): void => {
@@ -174,6 +215,55 @@ export function SchoolSearchScreen(): React.JSX.Element {
             />
           ))}
         </ul>
+      ) : null}
+      {selected !== null ? (
+        <form className="flex min-w-0 flex-col gap-2" onSubmit={submitCalculate}>
+          <label htmlFor="leave-days-input" className="font-bold">
+            쓸 수 있는 연차 일수
+          </label>
+          <div className="flex min-w-0 items-center gap-2">
+            <input
+              id="leave-days-input"
+              type="text"
+              inputMode="numeric"
+              {...uxKey(toyVentureGoR201LeaveDaysInput)}
+              className={`${inputClass} min-w-0 flex-1`}
+              value={leaveText}
+              onChange={(event) => setLeaveText(event.target.value)}
+            />
+            <span>일</span>
+          </div>
+          <p
+            {...uxKey(toyVentureGoR201LeaveDaysHint)}
+            className={leaveWarn ? 'text-sm font-bold text-destructive' : 'text-sm text-muted-foreground'}
+          >
+            0~25 사이 정수로 넣어 주세요
+          </p>
+          {calc.status === 'error' ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <p {...uxKey(toyVentureGoR201RequestError)} role="alert" className="text-sm font-bold text-destructive">
+                {failureMessage(calc.offline)}
+              </p>
+              <button
+                type="button"
+                {...uxKey(toyVentureGoR201RetryButton)}
+                className={screenButtonClass}
+                onClick={retryCalculate}
+              >
+                다시 시도
+              </button>
+            </div>
+          ) : null}
+          <button
+            type="submit"
+            {...uxKey(toyVentureGoR201CalculateButton)}
+            aria-busy={calc.status === 'loading'}
+            disabled={calc.status === 'loading'}
+            className={`${screenButtonClass} disabled:opacity-60`}
+          >
+            {calc.status === 'loading' ? '계산하는 중' : '연휴 계산하기'}
+          </button>
+        </form>
       ) : null}
     </div>
   );
