@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
-import { loadGuideData } from '../../../src/build/guideData';
+import { notFound } from 'next/navigation';
+import { guideLines, loadGuideData } from '../../../src/build/guideData';
+import { SchoolGuideView } from '../../../src/ui/SchoolGuideView';
 
 export const dynamicParams = false;
 
@@ -10,10 +12,22 @@ export async function generateStaticParams(): Promise<{ schoolCode: string }[]> 
   return data.schools.map((s) => ({ schoolCode: s.school.schoolCode }));
 }
 
-export function generateMetadata(): Metadata {
-  return {};
+type PageProps = { params: Promise<{ schoolCode: string }> };
+
+async function findEntry(params: PageProps['params']) {
+  const { schoolCode } = await params;
+  const data = await loadGuideData();
+  const entry = data.schools.find((s) => s.school.schoolCode === schoolCode);
+  if (!entry) notFound();
+  return { entry, builtOn: data.builtOn };
 }
 
-export default function SchoolGuidePage() {
-  return <div />;
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { entry } = await findEntry(params);
+  return { title: `${entry.school.name} 재량휴업일과 방학 - 가족 연휴 계산기` };
+}
+
+export default async function SchoolGuidePage({ params }: PageProps) {
+  const { entry, builtOn } = await findEntry(params);
+  return <SchoolGuideView school={entry.school} builtOn={builtOn} lines={guideLines(entry, builtOn)} />;
 }
