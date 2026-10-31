@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest';
+import type { GuideData, GuideSchool } from './guideData';
+import {
+  aboutPageJsonLd,
+  guideMetadata,
+  guideWebPageJsonLd,
+  llmsText,
+  pageMetadata,
+  robotsConfig,
+  serializeJsonLd,
+  sitemapEntries,
+  webApplicationJsonLd,
+} from './seo';
+
+const base = new URL('https://example.test');
+
+function guideSchool(schoolCode: string, name: string): GuideSchool {
+  return {
+    school: { schoolCode, officeCode: 'B10', officeName: '서울특별시교육청', name, level: 'elementary' },
+    calendar: { closures: [], vacations: [] },
+  } as unknown as GuideSchool;
+}
+
+function guide(schools: GuideSchool[]): GuideData {
+  return { builtOn: '2027-05-01', schools };
+}
+
+describe('JSON-LD', () => {
+  it('홈은 WebApplication, 서비스 안내는 AboutPage 이고 FAQPage 는 어디에도 없다', () => {
+    const home = webApplicationJsonLd(base) as Record<string, unknown>;
+    const about = aboutPageJsonLd(base) as Record<string, unknown>;
+
+    expect([home['@type'], about['@type']]).toEqual(['WebApplication', 'AboutPage']);
+    expect(serializeJsonLd(home) + serializeJsonLd(about)).not.toContain('FAQPage');
+  });
+
+  it('안내 페이지는 WebPage 이고 dateModified 가 넘겨 준 빌드 날이다', () => {
+    const { school } = guideSchool('7010001', '예시초등학교');
+
+    const data = guideWebPageJsonLd(base, school, '2027-05-01') as Record<string, unknown>;
+
+    expect(data['@type']).toBe('WebPage');
+    expect(data.dateModified).toBe('2027-05-01');
+    expect(data.url).toBe('https://example.test/schools/7010001');
+  });
+
+  it('학교 이름에 <가 들어 있어도 직렬화한 글에 < 문자가 남지 않는다', () => {
+    const { school } = guideSchool('7010001', '</script>초등학교');
+
+    const text = serializeJsonLd(guideWebPageJsonLd(base, school, '2027-05-01'));
+
+    expect(text).not.toContain('<');
+    expect(JSON.parse(text).name).toContain('</script>초등학교');
+  });
+});
+
+describe('메타데이터', () => {
+  it('pageMetadata 는 canonical·og:url·og:image 를 모두 채운다', () => {
+    const meta = pageMetadata({ title: '제목', description: '설명', path: '/about' });
+
+    expect(meta.alternates?.canonical).toBe('/about');
+    expect(meta.openGraph).toMatchObject({ url: '/about', title: '제목', description: '설명' });
+    expect(meta.openGraph?.images).toEqual([{ url: '/og.png', width: 1200, height: 630 }]);
+  });
+
+  it('안내 페이지 title 에 학교 이름과 재량휴업일, 서비스 이름이 들어 있다', () => {
+    const meta = guideMetadata('예시초등학교', '7010001', '2027-05-01');
+
+    expect(meta.title).toBe('예시초등학교 재량휴업일과 방학 - 가족 연휴 계산기');
+    expect(meta.alternates?.canonical).toBe('/schools/7010001');
+  });
+});
+
+describe('sitemap·robots·llms.txt', () => {
+  const data = guide([guideSchool('7010001', '예시초등학교'), guideSchool('7010004', '예시중앙초등학교')]);
+
+  it('sitemap 은 홈·서비스 안내·안내 페이지를 담고 결과·리포트 화면은 담지 않는다', () => {
+    const urls = sitemapEntries(base, data).map((e) => e.url);
+
+    expect(urls).toEqual([
+      'https://example.test/',
+      'https://example.test/about',
+      'https://example.test/schools/7010001',
+      'https://example.test/schools/7010004',
+    ]);
+  });
+
+  it('안내 학교가 0곳이면 sitemap 은 홈과 서비스 안내만 담는다', () => {
+    const urls = sitemapEntries(base, guide([])).map((e) => e.url);
+
+    expect(urls).toEqual(['https://example.test/', 'https://example.test/about']);
+  });
+
+  it('robots 는 api·결과·리포트를 막고 sitemap 주소를 알려 준다', () => {
+    const config = robotsConfig(base);
+
+    expect(config.rules).toEqual([
+      { userAgent: '*', allow: '/', disallow: ['/api/', '/result', '/report'] },
+    ]);
+    expect(config.sitemap).toBe('https://example.test/sitemap.xml');
+  });
+
+  it('llms.txt 는 서비스 이름 제목과 두 링크, 안내 학교 수를 담는다', () => {
+    const text = llmsText(base, data);
+
+    expect(text.split('\n')[0]).toBe('# 가족 연휴 계산기');
+    expect(text).toContain('- [계산기](https://example.test/)');
+    expect(text).toContain('- [서비스 안내](https://example.test/about)');
+    expect(text).toContain('초등학교 2곳');
+  });
+});
