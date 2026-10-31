@@ -173,7 +173,7 @@ batch 를 끝낸 워커가 여기에 옮겨 적는다. 채팅으로만 보고하
 
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
-| 1 | | | | |
+| 1 | V1 충족(batch 1 몫) · widget src/ui/AlertPanel.test.tsx 4개 + 인수 alertPanel.test.tsx TC-014·015 green (TC-016 은 batch 2 몫이라 red). V2 충족(batch 1 몫) · widget AlertPanel.test.tsx 가 pricing_view·purchase_intent_click 한 번씩 단언(인수 TC-029·027 전체는 batch 2). V5 일부 · gate_verify green, ui_lint 위반 0 | skip: .planning/graphify-out/graph.json 없음, worktree 에서 MCP 차단. AlertPanel 시그니처(props 없음) 불변, src Grep 상 호출자 ResultScreen 1곳 | 안 돌림 — 새 몸통 렌더라 되돌릴 이전 판정이 없고 접힘 상태 케이스가 몸통 부재를 직접 단언 | 테스트: src/ui/AlertPanel.test.tsx ← V1·V2 — 케이스 4개 / 경계값 0·단위 변환 0·판정 순서 0·null 빈값 0·화면 동작 4<br>테스트 이름: 제목 4개 대조, 걸린 것 없음<br>케이스 판단: 시나리오 4개 = 케이스 4개, 모두 V·결함 종류 대응(대체 협력자는 api.preregister 스파이 하나, fetch 스파이는 무요청 관측용)<br>주석 문체: 직역·의인화·자리 0건 |
 | 2 | | | | |
 | 3 | | | | |
 
