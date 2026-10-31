@@ -86,6 +86,8 @@ import {
   toyVentureGoR203PurchaseNotice,
   toyVentureGoR203SignupButton,
   toyVentureGoR203SignupDone,
+  toyVentureGoR203SignupError,
+  toyVentureGoR203SignupRetryButton,
   uxKey,
 } from './uxKeys';
 
@@ -506,7 +508,9 @@ export function AlertPanel(): React.JSX.Element {
   const [consent, setConsent] = useState(false);
   const [purchaseNoticeShown, setPurchaseNoticeShown] = useState(false);
   const [problems, setProblems] = useState<SignupProblem[]>([]);
-  const [signup, setSignup] = useState<'idle' | 'sending' | 'done'>('idle');
+  const [signup, setSignup] = useState<
+    { status: 'idle' | 'sending' | 'done' } | { status: 'error'; offline: boolean; sentEmail: string }
+  >({ status: 'idle' });
   const pricingViewSent = useRef(false);
   const emailInput = useRef<HTMLInputElement>(null);
 
@@ -524,21 +528,26 @@ export function AlertPanel(): React.JSX.Element {
     emailInput.current?.focus();
   };
 
+  const send = async (target: string): Promise<void> => {
+    if (signup.status === 'sending') return;
+    setSignup({ status: 'sending' });
+    try {
+      await api.preregister(target);
+    } catch (error) {
+      setSignup({ status: 'error', offline: error instanceof PlannerOffline, sentEmail: target });
+      return;
+    }
+    setSignup({ status: 'done' });
+    analytics.logEvent(alertSignupSubmitEvent);
+  };
+
   const submit = async (event: React.FormEvent): Promise<void> => {
     event.preventDefault();
-    if (signup === 'sending') return;
+    if (signup.status === 'sending') return;
     const found = validateSignup({ email, consent });
     setProblems(found);
     if (found.length > 0) return;
-    setSignup('sending');
-    try {
-      await api.preregister(email);
-    } catch {
-      setSignup('idle');
-      return;
-    }
-    setSignup('done');
-    analytics.logEvent(alertSignupSubmitEvent);
+    await send(email);
   };
 
   return (
@@ -578,7 +587,7 @@ export function AlertPanel(): React.JSX.Element {
               아직 결제를 받지 않아요. 이메일을 남기면 알림을 시작할 때 먼저 알려 드려요
             </p>
           ) : null}
-          {signup === 'done' ? (
+          {signup.status === 'done' ? (
             <p {...uxKey(toyVentureGoR203SignupDone)} className="font-bold">
               등록됐어요
             </p>
@@ -618,14 +627,29 @@ export function AlertPanel(): React.JSX.Element {
             <p className="text-sm text-muted-foreground">
               이메일 주소 하나만 받아 알림을 시작할 때 안내하는 데만 써요.
             </p>
+            {signup.status === 'error' ? (
+              <div className="flex flex-col items-start gap-2">
+                <p {...uxKey(toyVentureGoR203SignupError)} role="alert" className="text-sm font-bold text-destructive">
+                  {failureMessage(signup.offline)}
+                </p>
+                <button
+                  type="button"
+                  {...uxKey(toyVentureGoR203SignupRetryButton)}
+                  onClick={() => void send(signup.sentEmail)}
+                  className={screenButtonClass}
+                >
+                  다시 시도
+                </button>
+              </div>
+            ) : null}
             <button
               type="submit"
               {...uxKey(toyVentureGoR203SignupButton)}
-              aria-busy={signup === 'sending'}
-              disabled={signup === 'sending'}
+              aria-busy={signup.status === 'sending'}
+              disabled={signup.status === 'sending'}
               className={`${screenButtonClass} self-start disabled:opacity-60`}
             >
-              {signup === 'sending' ? '등록하는 중' : '사전 등록하기'}
+              {signup.status === 'sending' ? '등록하는 중' : '사전 등록하기'}
             </button>
           </form>
           )}

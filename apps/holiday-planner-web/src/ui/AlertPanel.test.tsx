@@ -1,6 +1,7 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ConsentGatedAnalytics } from '../analytics/consentAnalytics';
+import { PlannerOffline, PlannerServerError } from '../api/plannerApi';
 import type { PlannerApi } from '../api/plannerApi';
 import { createMemoryPlannerStore } from '../storage/plannerStore';
 import { PlannerProvider } from './PlannerProvider';
@@ -19,6 +20,8 @@ import {
   toyVentureGoR203PurchaseNotice,
   toyVentureGoR203SignupButton,
   toyVentureGoR203SignupDone,
+  toyVentureGoR203SignupError,
+  toyVentureGoR203SignupRetryButton,
 } from './uxKeys';
 
 function mount(registerImpl: (email: string) => Promise<void> = async () => {}) {
@@ -182,5 +185,60 @@ describe('AlertPanel 사전 등록', () => {
     await waitFor(() => expect(m.key(toyVentureGoR203SignupDone)?.textContent).toBe('등록됐어요'));
     expect(m.key(toyVentureGoR203EmailInput)).toBeNull();
     expect(m.key(toyVentureGoR203PricingTitle)).not.toBeNull();
+  });
+});
+
+describe('AlertPanel 사전 등록 실패', () => {
+  function openAndFill(m: ReturnType<typeof mount>) {
+    m.click(toyVentureGoR202PricingOpenButton);
+    fireEvent.change(m.key<HTMLInputElement>(toyVentureGoR203EmailInput)!, {
+      target: { value: 'parent@example.com' },
+    });
+    fireEvent.click(m.key(toyVentureGoR203PrivacyCheckbox)!);
+  }
+
+  it('연결이 끊겨 등록이 실패하면 끊김 안내와 다시 시도 버튼이 보이고 입력한 이메일과 동의가 남는다', async () => {
+    const m = mount(async () => {
+      throw new PlannerOffline();
+    });
+    openAndFill(m);
+
+    m.click(toyVentureGoR203SignupButton);
+
+    await waitFor(() => expect(m.key(toyVentureGoR203SignupError)?.textContent).toBe('연결이 끊겼어요'));
+    expect(m.key(toyVentureGoR203SignupRetryButton)).not.toBeNull();
+    expect(m.key<HTMLInputElement>(toyVentureGoR203EmailInput)?.value).toBe('parent@example.com');
+    expect(m.key<HTMLInputElement>(toyVentureGoR203PrivacyCheckbox)?.checked).toBe(true);
+    expect(m.sent('alert_signup_submit')).toHaveLength(0);
+  });
+
+  it('서버 오류로 등록이 실패하면 잠시 후 다시 시도하라는 안내가 보인다', async () => {
+    const m = mount(async () => {
+      throw new PlannerServerError(500);
+    });
+    openAndFill(m);
+
+    m.click(toyVentureGoR203SignupButton);
+
+    await waitFor(() =>
+      expect(m.key(toyVentureGoR203SignupError)?.textContent).toBe('잠시 후 다시 시도해 주세요'),
+    );
+  });
+
+  it('다시 시도를 누르면 같은 이메일로 요청을 다시 보내고 성공하면 등록됐어요와 등록 이벤트가 한 번 나간다', async () => {
+    let attempt = 0;
+    const m = mount(async () => {
+      attempt += 1;
+      if (attempt === 1) throw new PlannerOffline();
+    });
+    openAndFill(m);
+    m.click(toyVentureGoR203SignupButton);
+    await waitFor(() => expect(m.key(toyVentureGoR203SignupRetryButton)).not.toBeNull());
+
+    m.click(toyVentureGoR203SignupRetryButton);
+
+    await waitFor(() => expect(m.key(toyVentureGoR203SignupDone)?.textContent).toBe('등록됐어요'));
+    expect(m.preregister.mock.calls).toEqual([['parent@example.com'], ['parent@example.com']]);
+    expect(m.sent('alert_signup_submit')).toHaveLength(1);
   });
 });
