@@ -12,6 +12,7 @@ import {
 } from '../analytics/events';
 import type { PlanCalculatedParams } from '../analytics/events';
 import { PlannerOffline } from '../api/plannerApi';
+import type { ReportReason } from '../api/plannerApi';
 import { dayKind } from '../core/breakPlanner';
 import type { BreakPlan, DayKind } from '../core/breakPlanner';
 import { addDays, daysBetween, koreanWeekdayShort, weekdayOf } from '../core/calendarDate';
@@ -51,6 +52,15 @@ import {
   toyVentureGoR201ServiceName,
   toyVentureGoR202ServiceGuideLink,
   toyVentureGoR202ServiceName,
+  toyVentureGoR204BackToResultLink,
+  toyVentureGoR204ReasonNotFit,
+  toyVentureGoR204ReasonOther,
+  toyVentureGoR204ReasonRequired,
+  toyVentureGoR204ReasonWrongSchedule,
+  toyVentureGoR204ReportDone,
+  toyVentureGoR204ReportSubmitButton,
+  toyVentureGoR204RequestError,
+  toyVentureGoR204RetryButton,
   toyVentureGoR204ServiceGuideLink,
   toyVentureGoR204ServiceName,
   toyVentureGoR205ServiceGuideLink,
@@ -487,8 +497,141 @@ export function AlertPanel(): React.JSX.Element {
   );
 }
 
+type ReportState =
+  | { status: 'idle' }
+  | { status: 'sending' }
+  | { status: 'done' }
+  | { status: 'error'; offline: boolean };
+
+const reportReasons: { value: ReportReason; uxKey: string; label: string }[] = [
+  { value: 'wrong_schedule', uxKey: toyVentureGoR204ReasonWrongSchedule, label: '학사일정이 틀렸어요' },
+  { value: 'not_fit', uxKey: toyVentureGoR204ReasonNotFit, label: '추천이 우리 집과 맞지 않아요' },
+  { value: 'other', uxKey: toyVentureGoR204ReasonOther, label: '기타' },
+];
+
 export function ReportScreen(): React.JSX.Element {
-  return <div />;
+  const { api, navigator } = usePlanner();
+  const [reason, setReason] = useState<ReportReason | null>(null);
+  const [required, setRequired] = useState(false);
+  const [report, setReport] = useState<ReportState>({ status: 'idle' });
+  const firstRadio = useRef<HTMLInputElement>(null);
+
+  const send = async (picked: ReportReason): Promise<void> => {
+    setReport({ status: 'sending' });
+    try {
+      await api.submitReport(picked);
+      setReport({ status: 'done' });
+    } catch (err) {
+      setReport({ status: 'error', offline: err instanceof PlannerOffline });
+    }
+  };
+
+  const submit = (event: React.FormEvent): void => {
+    event.preventDefault();
+    if (report.status === 'sending') return;
+    if (reason === null) {
+      setRequired(true);
+      firstRadio.current?.focus();
+      return;
+    }
+    void send(reason);
+  };
+
+  const pick = (value: ReportReason): void => {
+    setReason(value);
+    setRequired(false);
+  };
+
+  return (
+    <div className="mx-auto flex min-w-0 max-w-2xl flex-col gap-4">
+      <h1 className="text-2xl font-bold">학사일정 오류 신고</h1>
+      {report.status === 'done' ? (
+        <p {...uxKey(toyVentureGoR204ReportDone)} className="font-bold">
+          신고가 접수됐어요
+        </p>
+      ) : (
+        <form className="flex min-w-0 flex-col gap-3" onSubmit={submit}>
+          <fieldset className="flex min-w-0 flex-col gap-2">
+            <legend className="mb-2 font-bold">어떤 점이 맞지 않았나요?</legend>
+            {reportReasons.map((item, index) => (
+              <ReasonRow
+                key={item.value}
+                label={item.label}
+                uxKeyName={item.uxKey}
+                value={item.value}
+                checked={reason === item.value}
+                onPick={pick}
+                inputRef={index === 0 ? firstRadio : undefined}
+              />
+            ))}
+          </fieldset>
+          {required ? (
+            <p {...uxKey(toyVentureGoR204ReasonRequired)} role="alert" className="text-sm font-bold text-destructive">
+              사유를 하나 골라 주세요
+            </p>
+          ) : null}
+          {report.status === 'error' ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <p {...uxKey(toyVentureGoR204RequestError)} role="alert" className="text-sm font-bold text-destructive">
+                {failureMessage(report.offline)}
+              </p>
+              <button
+                type="button"
+                {...uxKey(toyVentureGoR204RetryButton)}
+                className={screenButtonClass}
+                onClick={() => {
+                  if (reason !== null) void send(reason);
+                }}
+              >
+                다시 시도
+              </button>
+            </div>
+          ) : null}
+          <button
+            type="submit"
+            {...uxKey(toyVentureGoR204ReportSubmitButton)}
+            aria-busy={report.status === 'sending'}
+            disabled={report.status === 'sending'}
+            className={`${screenButtonClass} disabled:opacity-60`}
+          >
+            {report.status === 'sending' ? '보내는 중' : '신고 보내기'}
+          </button>
+        </form>
+      )}
+      {/* 보내기 전에도 돌아갈 수 있어야 하고, 접수 뒤에는 완료 안내 아래 그대로 남는다. */}
+      <a
+        href="/result"
+        onClick={(event) => {
+          event.preventDefault();
+          navigator.push('/result');
+        }}
+        {...uxKey(toyVentureGoR204BackToResultLink)}
+        className="text-sm underline focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        결과로 돌아가기
+      </a>
+    </div>
+  );
+}
+
+function ReasonRow(props: {
+  label: string;
+  uxKeyName: string;
+  value: ReportReason;
+  checked: boolean;
+  onPick: (value: ReportReason) => void;
+  inputRef: React.Ref<HTMLInputElement> | undefined;
+}): React.JSX.Element {
+  const { label, uxKeyName, value, checked, onPick, inputRef } = props;
+  return (
+    <label
+      {...uxKey(uxKeyName)}
+      className="flex min-h-12 min-w-0 items-center gap-3 rounded-md border border-border px-4 focus-within:ring-2 focus-within:ring-ring"
+    >
+      <input type="radio" name="report-reason" ref={inputRef} checked={checked} onChange={() => onPick(value)} />
+      {label}
+    </label>
+  );
 }
 
 const consentStatusLabels: Record<ConsentChoice, string> = {
