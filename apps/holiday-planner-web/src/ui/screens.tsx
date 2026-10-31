@@ -1061,18 +1061,32 @@ export function SiteFooter(props: { screen: FrameScreen }): React.JSX.Element {
   const { navigator } = usePlanner();
   return (
     <footer className="border-t border-border px-4 py-3 text-sm text-muted-foreground">
-      <a
-        href="/about"
-        {...uxKey(serviceGuideLinkKeys[props.screen])}
-        aria-current={props.screen === '05' ? 'page' : undefined}
-        className="underline focus-visible:ring-2 focus-visible:ring-ring"
-        onClick={(event) => {
-          event.preventDefault();
-          navigator.push('/about');
-        }}
-      >
-        서비스 안내
-      </a>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <a
+          href="/about"
+          {...uxKey(serviceGuideLinkKeys[props.screen])}
+          aria-current={props.screen === '05' ? 'page' : undefined}
+          className="inline-flex min-h-6 items-center underline focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={(event) => {
+            event.preventDefault();
+            navigator.push('/about');
+          }}
+        >
+          서비스 안내
+        </a>
+        <a
+          href="/privacy"
+          className="inline-flex min-h-6 items-center underline focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          개인정보처리방침
+        </a>
+        <a
+          href="/operator"
+          className="inline-flex min-h-6 items-center underline focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          운영자 정보
+        </a>
+      </div>
     </footer>
   );
 }
