@@ -195,6 +195,45 @@ describe('createHttpPlannerApi 실패 분류', () => {
     expect(signal?.aborted).toBe(true);
   });
 
+  it('헤더는 왔는데 본문 읽기가 timeoutMs 를 넘으면 status null 인 PlannerServerError 로 거절한다', async () => {
+    vi.useFakeTimers();
+    const stalledBody = new ReadableStream<Uint8Array>({ start: () => {} });
+    const api = createHttpPlannerApi({
+      fetchImpl: async () => new Response(stalledBody, { status: 200 }),
+      isOnline: () => true,
+      timeoutMs: 50,
+    });
+    const pending = rejectionOf(api.fetchCalendar(school, '2027-05-01'));
+    await vi.advanceTimersByTimeAsync(50);
+
+    const rejected = await pending;
+    expect(rejected).toBeInstanceOf(PlannerServerError);
+    expect((rejected as PlannerServerError).status).toBeNull();
+  });
+
+  it('isOnline 을 넘기지 않으면 navigator.onLine 이 거짓일 때 요청 없이 PlannerOffline 이다', async () => {
+    const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const fetchImpl = recordingFetch(() => jsonResponse({ schools: [] }));
+    try {
+      const rejected = await rejectionOf(createHttpPlannerApi({ fetchImpl }).searchSchools('한빛초'));
+      expect(rejected).toBeInstanceOf(PlannerOffline);
+      expect(fetchImpl).not.toHaveBeenCalled();
+    } finally {
+      onLine.mockRestore();
+    }
+  });
+
+  it('isOnline 이 던지면 연결된 것으로 보고 요청을 보낸다', async () => {
+    const fetchImpl = recordingFetch(() => jsonResponse({ schools: [school] }));
+    const api = createHttpPlannerApi({
+      fetchImpl,
+      isOnline: () => {
+        throw new Error('navigator 없음');
+      },
+    });
+    await expect(api.searchSchools('한빛초')).resolves.toEqual([school]);
+  });
+
   it('시간 초과로 fetchImpl 이 AbortError 를 던져도 PlannerOffline 이 아니라 PlannerServerError 다', async () => {
     vi.useFakeTimers();
     const api = createHttpPlannerApi({

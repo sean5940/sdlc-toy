@@ -1,11 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { School } from '../core/school';
-import {
-  consentStorageKey,
-  createLocalStoragePlannerStore,
-  createMemoryPlannerStore,
-  schoolStorageKey,
-} from './plannerStore';
+import { createLocalStoragePlannerStore, createMemoryPlannerStore } from './plannerStore';
 
 const school: School = {
   schoolCode: '7010001',
@@ -17,13 +12,6 @@ const school: School = {
 
 beforeEach(() => {
   localStorage.clear();
-});
-
-describe('저장 키', () => {
-  it('키 이름은 holiday_planner.school 과 analytics_consent 다', () => {
-    expect(schoolStorageKey).toBe('holiday_planner.school');
-    expect(consentStorageKey).toBe('analytics_consent');
-  });
 });
 
 describe('createLocalStoragePlannerStore', () => {

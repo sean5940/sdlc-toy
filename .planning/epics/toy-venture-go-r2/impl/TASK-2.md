@@ -29,7 +29,7 @@ superseded-by: null
 
 ## 1. 가정·전제
 
-- A1: 요청은 모두 `POST`, `content-type: application/json`, 본문은 `JSON.stringify`. URL 은 `${baseUrl}${경로}` 이고 쿼리를 붙이지 않는다. `baseUrl` 기본 `''`(같은 출처), `timeoutMs` 기본 10000, `isOnline` 기본은 `navigator.onLine !== false`(`navigator` 가 없으면 참).
+- A1: 요청은 모두 `POST`, `content-type: application/json`, 본문은 `JSON.stringify`. URL 은 `${baseUrl}${경로}` 이고 쿼리를 붙이지 않는다. `baseUrl` 기본 `''`(같은 출처), `timeoutMs` 기본 10000, `isOnline` 기본은 `navigator.onLine !== false`(`navigator` 가 없으면 참). 주입한 `isOnline` 이 던지면 연결된 것으로 보고 요청 결과로 가른다(리뷰 반영).
 - A2: 응답 꼴은 서버 `lib/holiday_planner/server/api_handler.dart` 를 정본으로 읽었다. 검색은 `{"schools": [School...]}`, lookup 은 `{"school": School}`, calendar 는 `PlannerCalendar` 객체 그대로다. e2e 가짜 응답(`e2e/acceptance/e2eHelpers.ts`)은 검색을 맨 배열로 준다. 그래서 검색은 둘 다 받고 lookup 도 학교 객체만 온 꼴을 받는다. 학교·학사일정 꼴 확인은 TASK-1 의 `schoolFromJson`·`calendarFromJson` 을 쓴다.
 - A3: 실패 분류. `isOnline()` 거짓이면 요청 없이 `PlannerOffline`. `fetchImpl` 이 던지면 `PlannerOffline` 이다. 다만 시간 초과로 우리가 중단한 뒤에 던진 것은 `PlannerServerError(null)` 이다. lookup 의 404 는 `null` 값이다. 그 밖의 2xx 가 아닌 상태는 `PlannerServerError(status)`.
 - A4: 2xx 응답의 본문을 읽지 못하거나(깨진 JSON) 꼴이 아니면 `PlannerServerError(null)`. task 2절은 `PlannerServerError(status)` 라고 썼지만 V1 이 「깨진 JSON → `PlannerServerError(null)`」 로 짝지어 V1 을 따랐다. HTTP 상태가 오류가 아니므로 오류 상태 코드가 없다는 뜻이다.
@@ -78,8 +78,8 @@ superseded-by: null
 
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
-| 1 | V1 충족 · unit apps/holiday-planner-web/src/api/plannerApi.test.ts 16개 통과 (래퍼 `GATE_VERIFY_RESULT=green checks=6`). V3 충족(HTTP 층 범위) · widget 탐침에 alertPanel 84~97줄과 requestStates 197~206줄을 그대로 옮겨 2개 통과. 인수 파일째로는 7개 실패이고 실패 위치는 모두 `openResult`·`school_search_input` 요소 없음(화면 미구현). V4 충족 · static 래퍼 안 typecheck·lint 0건, `fetch(` 는 `src/api/plannerApi.ts` 64줄 한 곳 | skip: export 시그니처는 그대로이고 스텁 몸통만 채움. 호출자는 2절 열거로 갈음 | 미실행: 구현과 시험을 같이 썼고 되돌려 보지 않음 | 테스트: plannerApi.test.ts ← V1·V3 — 케이스 16개 / 경계값 1·단위 변환 0·판정 순서 2·null 빈값 4·화면 동작 0<br>테스트 이름: 제목 16개 대조, 걸린 것 없음<br>케이스 판단: 시나리오 16개 = 케이스 16개, 모두 V·결함 종류 대응<br>주석 문체: 직역·의인화·자리 0건 |
-| 2 | V2 충족 · unit apps/holiday-planner-web/src/storage/plannerStore.test.ts 9개 통과 (래퍼 `GATE_VERIFY_RESULT=green checks=6`). V4 충족 · static 래퍼 안 typecheck·lint 0건 | skip: export 시그니처는 그대로이고 스텁 몸통만 채움 | 미실행: 구현과 시험을 같이 썼고 되돌려 보지 않음 | 테스트: plannerStore.test.ts ← V2 — 케이스 9개 / 경계값 0·단위 변환 0·판정 순서 0·null 빈값 5·화면 동작 0<br>테스트 이름: 제목 9개 대조, 걸린 것 없음<br>케이스 판단: 시나리오 9개 = 케이스 9개, 모두 V·결함 종류 대응<br>주석 문체: 직역·의인화·자리 0건 |
+| 1 | V1 충족 · unit apps/holiday-planner-web/src/api/plannerApi.test.ts 19개 통과(리뷰 뒤 본문 읽기 시간 초과·기본 `isOnline`·`isOnline` 예외 3개 추가) (래퍼 `GATE_VERIFY_RESULT=green checks=6`). V3 충족(HTTP 층 범위) · widget 탐침에 alertPanel 84~97줄과 requestStates 197~206줄을 그대로 옮겨 2개 통과. 인수 파일째로는 7개 실패이고 실패 위치는 모두 `openResult`·`school_search_input` 요소 없음(화면 미구현). V4 충족 · static 래퍼 안 typecheck·lint 0건, `fetch(` 는 `src/api/plannerApi.ts` 64줄 한 곳 | skip: export 시그니처는 그대로이고 스텁 몸통만 채움. 호출자는 2절 열거로 갈음 | 미실행: 구현과 시험을 같이 썼고 되돌려 보지 않음 | 테스트: plannerApi.test.ts ← V1·V3 — 케이스 19개 / 경계값 2·단위 변환 0·판정 순서 3·null 빈값 4·화면 동작 0<br>테스트 이름: 제목 19개 대조, 걸린 것 없음<br>케이스 판단: 시나리오 19개 = 케이스 19개, 모두 V·결함 종류 대응<br>주석 문체: 직역·의인화·자리 0건 |
+| 2 | V2 충족 · unit apps/holiday-planner-web/src/storage/plannerStore.test.ts 8개 통과(리뷰 뒤 키 상수만 보던 중복 시험 1개 삭제. 두 키 이름은 저장 시험이 `Object.keys(localStorage)` 로 본다) (래퍼 `GATE_VERIFY_RESULT=green checks=6`). V4 충족 · static 래퍼 안 typecheck·lint 0건 | skip: export 시그니처는 그대로이고 스텁 몸통만 채움 | 미실행: 구현과 시험을 같이 썼고 되돌려 보지 않음 | 테스트: plannerStore.test.ts ← V2 — 케이스 8개 / 경계값 0·단위 변환 0·판정 순서 0·null 빈값 5·화면 동작 0<br>테스트 이름: 제목 8개 대조, 걸린 것 없음<br>케이스 판단: 시나리오 8개 = 케이스 8개, 모두 V·결함 종류 대응<br>주석 문체: 직역·의인화·자리 0건 |
 
 ## N. Notes
 

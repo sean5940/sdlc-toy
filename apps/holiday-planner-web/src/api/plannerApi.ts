@@ -36,6 +36,15 @@ function defaultIsOnline(): boolean {
   return typeof navigator === 'undefined' || navigator.onLine !== false;
 }
 
+// 연결 상태를 알 수 없으면(isOnline 이 던지면) 연결된 것으로 보고 요청 결과로 가른다.
+function safeIsOnline(isOnline: () => boolean): boolean {
+  try {
+    return isOnline();
+  } catch {
+    return true;
+  }
+}
+
 // 서버 응답 꼴은 {"schools": [...]} 이다. 맨 배열도 받는다.
 function schoolsFromJson(json: unknown): School[] {
   const list =
@@ -72,7 +81,7 @@ export function createHttpPlannerApi(options?: {
     read: (response: Response) => Promise<T>,
     onStatus?: (status: number) => { value: T } | undefined,
   ): Promise<T> {
-    if (!isOnline()) throw new PlannerOffline();
+    if (!safeIsOnline(isOnline)) throw new PlannerOffline();
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_, reject) => {
