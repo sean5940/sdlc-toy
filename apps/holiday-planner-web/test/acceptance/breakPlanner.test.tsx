@@ -52,7 +52,8 @@ describe('연휴 구간 계산', () => {
 
     const { container } = await openResult(5);
     expect(text(expectPresent(container, toyVentureGoR202LeaveUsed))).toBe('연차 2일 사용');
-    const leaveDates = text(el(container, toyVentureGoR202LeaveDates));
+    // 요소가 없으면 빈 문구로 부정형 단언이 그냥 지나므로 존재를 먼저 단언한다.
+    const leaveDates = text(expectPresent(container, toyVentureGoR202LeaveDates));
     expect(leaveDates).not.toContain('2027-05-06');
     expect(leaveDates).not.toContain('2027-05-07');
     expect(attempt(() => dayKind('2027-05-06', input006))).toBe('school');

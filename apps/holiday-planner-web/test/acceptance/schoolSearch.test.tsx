@@ -1,3 +1,4 @@
+import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { isSearchableQuery, minSearchLength, normalizeSearchQuery } from '../../src/core/validation';
 import {
@@ -48,16 +49,21 @@ describe('학교 검색', () => {
     const button = expectPresent(container, toyVentureGoR201SchoolSearchButton);
     await user.type(input, '한빛 초등학교');
     await user.click(button);
+    // 목록 줄은 목록 요소의 직계 자식으로 센다. 줄 단위 Key 가 없어 태그(li 등)를 가정하지 않는다.
+    await waitFor(() => expect(all(container, toyVentureGoR201SchoolPickButton)).toHaveLength(2));
     const list = expectPresent(container, toyVentureGoR201SchoolResultList);
-    const firstLines = Array.from(list.querySelectorAll('li')).map((li) => text(li));
+    const firstLines = Array.from(list.children).map((row) => text(row as HTMLElement));
     const firstPickCount = all(container, toyVentureGoR201SchoolPickButton).length;
     const valueAfterFirst = input.value;
 
     await user.clear(input);
     await user.type(input, '한빛초등학교');
     await user.click(button);
+    // 두 번째 응답이 반영된 뒤에 읽어야 첫 목록이 그대로 남은 것과 구별된다.
+    await waitFor(() => expect(api.calls.searchSchools).toHaveLength(2));
+    await waitFor(() => expect(all(container, toyVentureGoR201SchoolPickButton)).toHaveLength(2));
     const secondList = expectPresent(container, toyVentureGoR201SchoolResultList);
-    const secondLines = Array.from(secondList.querySelectorAll('li')).map((li) => text(li));
+    const secondLines = Array.from(secondList.children).map((row) => text(row as HTMLElement));
 
     expect(api.calls.searchSchools).toEqual(['한빛초등학교', '한빛초등학교']);
     expect(valueAfterFirst).toBe('한빛 초등학교');
@@ -101,6 +107,7 @@ describe('학교 검색', () => {
     const button = expectPresent(container, toyVentureGoR201SchoolSearchButton);
     await user.type(input, '없는학교');
     await user.click(button);
+    await waitFor(() => expect(el(container, toyVentureGoR201SearchEmpty)).not.toBeNull());
 
     expect(text(el(container, toyVentureGoR201SearchEmpty))).toBe(
       '찾는 학교가 없어요. 학교 이름을 다시 확인해 주세요',
@@ -116,6 +123,9 @@ describe('학교 검색', () => {
     const button = expectPresent(first.container, toyVentureGoR201SchoolSearchButton);
     await first.user.type(input, '예시');
     await first.user.click(button);
+    await waitFor(() =>
+      expect(el(first.container, toyVentureGoR201SchoolPickButton)).not.toBeNull(),
+    );
     const pick = expectPresent(first.container, toyVentureGoR201SchoolPickButton);
     await first.user.click(pick);
 
