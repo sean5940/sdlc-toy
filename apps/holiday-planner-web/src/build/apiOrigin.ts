@@ -1,5 +1,5 @@
-// Cloud Run 주소는 상류 확인 전이라 빈 문자열이다. 값이 오면 이 상수 한 줄만 바꾼다.
-export const defaultBuildApiOrigin: string = '';
+// 빌드 때 안내 데이터를 받는 운영 holiday-planner-api(Cloud Run) 주소다. S6 운영 빌드가 이 값을 쓴다.
+export const defaultBuildApiOrigin: string = 'https://holiday-planner-api-ywaa7hchaa-du.a.run.app';
 
 const defaultSiteUrl = 'http://localhost:3000';
 

@@ -12,8 +12,10 @@ describe('buildApiOrigin', () => {
     );
   });
 
-  it('환경 변수가 비어 있으면 기본 주소인 빈 문자열을 돌려준다', () => {
-    expect(buildApiOrigin(env({ HOLIDAY_PLANNER_API_ORIGIN: '' }))).toBe('');
+  it('환경 변수가 비어 있으면 운영 API 기본 주소를 돌려준다', () => {
+    expect(buildApiOrigin(env({ HOLIDAY_PLANNER_API_ORIGIN: '' }))).toBe(
+      'https://holiday-planner-api-ywaa7hchaa-du.a.run.app',
+    );
   });
 });
 
