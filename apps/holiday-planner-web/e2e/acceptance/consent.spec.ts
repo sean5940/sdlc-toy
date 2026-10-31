@@ -59,6 +59,11 @@ test('TC-toy-venture-go-r2-040 실제 브라우저에서 동의·거절에 따�
   await reopened.goto('/');
   await expect(reopened.locator(ux('01.school_search_input'))).toBeVisible();
   await expect(reopened.locator(ux('01.consent_banner'))).toHaveCount(0);
+  // gtag 가 같은 세션의 두 번째 이후 hit 을 약 5초 묶어 보내므로(실측 5.19초) 고정 5초 대기로는 모자라 요청이 잡힐 때까지 기다린다.
+  await expect
+    .poll(() => countEvents(consented.ga4Log.slice(before), 'school_select_view'), { timeout: 15_000 })
+    .toBe(1);
+  // 중복 전송이 늦게 오지 않는지 한 번 더 본다.
   await reopened.waitForTimeout(5000);
   expect(countEvents(consented.ga4Log.slice(before), 'school_select_view')).toBe(1);
 
