@@ -6,7 +6,10 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import type React from 'react';
 import type { PlannerAnalytics } from '../analytics/consentAnalytics';
 import {
+  alertSignupSubmitEvent,
   planCalculatedEvent,
+  pricingViewEvent,
+  purchaseIntentClickEvent,
   scheduleReportClickEvent,
   schoolSelectViewEvent,
 } from '../analytics/events';
@@ -19,7 +22,8 @@ import { addDays, daysBetween, koreanWeekdayShort, weekdayOf } from '../core/cal
 import type { IsoDate } from '../core/calendarDate';
 import { schoolLevelLabel } from '../core/school';
 import type { School } from '../core/school';
-import { isSearchableQuery, normalizeSearchQuery, parseLeaveDays } from '../core/validation';
+import { isSearchableQuery, normalizeSearchQuery, parseLeaveDays, validateSignup } from '../core/validation';
+import type { SignupProblem } from '../core/validation';
 import type { ConsentChoice } from '../storage/plannerStore';
 import { usePlanner } from './PlannerProvider';
 import type { PlanResult } from './PlannerProvider';
@@ -71,6 +75,19 @@ import {
   toyVentureGoR205ServiceIntro,
   toyVentureGoR206ServiceGuideLink,
   toyVentureGoR206ServiceName,
+  toyVentureGoR203EmailError,
+  toyVentureGoR203EmailInput,
+  toyVentureGoR203PricingCloseButton,
+  toyVentureGoR203PricingScope,
+  toyVentureGoR203PricingTitle,
+  toyVentureGoR203PrivacyCheckbox,
+  toyVentureGoR203PrivacyError,
+  toyVentureGoR203PurchaseButton,
+  toyVentureGoR203PurchaseNotice,
+  toyVentureGoR203SignupButton,
+  toyVentureGoR203SignupDone,
+  toyVentureGoR203SignupError,
+  toyVentureGoR203SignupRetryButton,
   uxKey,
 } from './uxKeys';
 
@@ -485,14 +502,159 @@ export function ResultScreen(): React.JSX.Element | null {
 }
 
 export function AlertPanel(): React.JSX.Element {
+  const { api, analytics } = usePlanner();
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [purchaseNoticeShown, setPurchaseNoticeShown] = useState(false);
+  const [problems, setProblems] = useState<SignupProblem[]>([]);
+  const [signup, setSignup] = useState<
+    { status: 'idle' | 'sending' | 'done' } | { status: 'error'; offline: boolean }
+  >({ status: 'idle' });
+  const pricingViewSent = useRef(false);
+  const emailInput = useRef<HTMLInputElement>(null);
+
+  const toggle = (): void => {
+    if (!open && !pricingViewSent.current) {
+      pricingViewSent.current = true;
+      analytics.logEvent(pricingViewEvent);
+    }
+    setOpen(!open);
+  };
+
+  const wantPurchase = (): void => {
+    analytics.logEvent(purchaseIntentClickEvent);
+    setPurchaseNoticeShown(true);
+    emailInput.current?.focus();
+  };
+
+  const send = async (target: string): Promise<void> => {
+    if (signup.status === 'sending') return;
+    setSignup({ status: 'sending' });
+    try {
+      await api.preregister(target);
+    } catch (error) {
+      setSignup({ status: 'error', offline: error instanceof PlannerOffline });
+      return;
+    }
+    setSignup({ status: 'done' });
+    analytics.logEvent(alertSignupSubmitEvent);
+  };
+
+  const submit = async (event?: React.FormEvent): Promise<void> => {
+    event?.preventDefault();
+    if (signup.status === 'sending') return;
+    const found = validateSignup({ email, consent });
+    setProblems(found);
+    if (found.length > 0) return;
+    await send(email);
+  };
+
   return (
-    <section className="flex flex-wrap items-center gap-3 rounded-md border border-border bg-card p-4 text-card-foreground">
-      <h2 {...uxKey(toyVentureGoR202AlertTitle)} className="flex-1 font-bold">
-        학사일정이 바뀌면 알려 드려요
-      </h2>
-      <button type="button" {...uxKey(toyVentureGoR202PricingOpenButton)} className={screenButtonClass}>
-        가격 보기
-      </button>
+    <section className="flex flex-col gap-3 rounded-md border border-border bg-card p-4 text-card-foreground">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 {...uxKey(toyVentureGoR202AlertTitle)} className="flex-1 font-bold">
+          학사일정이 바뀌면 알려 드려요
+        </h2>
+        <button
+          type="button"
+          {...uxKey(open ? toyVentureGoR203PricingCloseButton : toyVentureGoR202PricingOpenButton)}
+          aria-expanded={open}
+          onClick={toggle}
+          className={screenButtonClass}
+        >
+          {open ? '접기' : '가격 보기'}
+        </button>
+      </div>
+      {open ? (
+        <div className="flex flex-col gap-3">
+          <p {...uxKey(toyVentureGoR203PricingTitle)} className="font-bold">
+            학년도 알림 이용권 3,900원
+          </p>
+          <p {...uxKey(toyVentureGoR203PricingScope)} className="text-sm">
+            고른 학교 한 곳, 이번 학년도 끝까지 학사일정이 바뀌면 이메일로 알림
+          </p>
+          <button
+            type="button"
+            {...uxKey(toyVentureGoR203PurchaseButton)}
+            onClick={wantPurchase}
+            className={`${screenButtonClass} self-start`}
+          >
+            이용권 구매하기
+          </button>
+          {purchaseNoticeShown ? (
+            <p {...uxKey(toyVentureGoR203PurchaseNotice)} className="text-sm">
+              아직 결제를 받지 않아요. 이메일을 남기면 알림을 시작할 때 먼저 알려 드려요
+            </p>
+          ) : null}
+          {signup.status === 'done' ? (
+            <p {...uxKey(toyVentureGoR203SignupDone)} className="font-bold">
+              등록됐어요
+            </p>
+          ) : (
+          <form noValidate className="flex flex-col gap-3" onSubmit={(event) => void submit(event)}>
+            <label className="flex flex-col gap-1 text-sm font-bold">
+              이메일 주소
+              <input
+                ref={emailInput}
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                {...uxKey(toyVentureGoR203EmailInput)}
+                className={`${inputClass} font-normal`}
+              />
+            </label>
+            {problems.includes('invalid_email') ? (
+              <p {...uxKey(toyVentureGoR203EmailError)} role="alert" className="text-sm font-bold text-destructive">
+                이메일 주소를 확인해 주세요
+              </p>
+            ) : null}
+            <label className="flex min-h-11 items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(event) => setConsent(event.target.checked)}
+                {...uxKey(toyVentureGoR203PrivacyCheckbox)}
+                className="size-5"
+              />
+              개인정보 수집·이용에 동의해요
+            </label>
+            {problems.includes('consent_missing') ? (
+              <p {...uxKey(toyVentureGoR203PrivacyError)} role="alert" className="text-sm font-bold text-destructive">
+                개인정보 수집·이용에 동의해 주세요
+              </p>
+            ) : null}
+            <p className="text-sm text-muted-foreground">
+              이메일 주소 하나만 받아 알림을 시작할 때 안내하는 데만 써요.
+            </p>
+            {signup.status === 'error' ? (
+              <div className="flex flex-col items-start gap-2">
+                <p {...uxKey(toyVentureGoR203SignupError)} role="alert" className="text-sm font-bold text-destructive">
+                  {failureMessage(signup.offline)}
+                </p>
+                <button
+                  type="button"
+                  {...uxKey(toyVentureGoR203SignupRetryButton)}
+                  onClick={() => void submit()}
+                  className={screenButtonClass}
+                >
+                  다시 시도
+                </button>
+              </div>
+            ) : null}
+            <button
+              type="submit"
+              {...uxKey(toyVentureGoR203SignupButton)}
+              aria-busy={signup.status === 'sending'}
+              disabled={signup.status === 'sending'}
+              className={`${screenButtonClass} self-start disabled:opacity-60`}
+            >
+              {signup.status === 'sending' ? '등록하는 중' : '사전 등록하기'}
+            </button>
+          </form>
+          )}
+        </div>
+      ) : null}
     </section>
   );
 }
