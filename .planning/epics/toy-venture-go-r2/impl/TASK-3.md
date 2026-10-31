@@ -126,7 +126,7 @@ V4 의 `typecheck`·`lint`·`test` 는 로컬 게이트(래퍼)가 받습니다.
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
 | 1 | V3 충족 · static ui_lint (globals.css 는 검사 밖, .tsx 변경 없음) · 래퍼 green. 변경: Pretendard woff2 는 받지 않고 시스템 글꼴 스택으로 대체(오케스트레이터 결정) | skip: CSS 만 변경, export 심볼 없음 | 해당 없음: 테스트 대상 판정 없음 | 테스트: 미작성 — 스타일 토큰만 바꾸고 판정 로직이 없다<br>주석 문체: 직역·의인화·자리 0건 |
-| 2 | | | | |
+| 2 | V4 충족 · unit src/ui/PlannerProvider.test.tsx (calculate 호출 순서·실패 전파·id 갱신) · 래퍼 green | skip: graphify-out 은 있으나 TS 노드가 없다. export 이름·시그니처는 스텁 그대로(usePlanner 반환형만 같은 구조의 interface 로 이름 붙임), 호출자 영향 없음 | 미실행: calculate 의 순서를 바꾸는 변이는 batch 뒤 따로 돌리지 않았다. 순서 단언(toEqual 배열)이 변이를 물도록 쓴 것으로 대신한다 | 테스트: src/ui/PlannerProvider.test.tsx ← V4 — 케이스 3개 / 경계값 0·단위 변환 0·판정 순서 2·null 빈값 0·화면 동작 1<br>테스트 이름: 제목 3개 대조, 걸린 것 없음<br>케이스 판단: 시나리오 3개 = 케이스 3개, 모두 V·결함 종류 대응<br>모킹: PlannerApi 가짜 ← V4(호출 순서·실패 전파), PlannerStore 호출 기록 ← V4(저장 여부), PlannerNavigator 가짜 ← V4(이동 여부)<br>주석 문체: 직역·의인화·자리 0건 |
 | 3 | | | | |
 | 4 | | | | |
 | 5 | | | | |
