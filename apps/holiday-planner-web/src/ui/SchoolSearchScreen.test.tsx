@@ -320,6 +320,27 @@ describe('학교 검색 화면', () => {
     expect(screen.calendarCalls[1]).toEqual(screen.calendarCalls[0]);
   });
 
+  it('계산이 실패한 뒤 다른 학교를 고르면 실패 문구와 다시 시도가 사라진다', async () => {
+    const screen = mount({
+      saved: example,
+      searchSchools: () => Promise.resolve([example, other]),
+      fetchCalendar: () => Promise.reject(new PlannerServerError(500)),
+    });
+
+    // 검색을 먼저 해 두어야 실패 뒤 새 검색 없이 다른 줄을 바로 고를 수 있다.
+    await screen.user.type(screen.input(), '예시');
+    await screen.user.click(screen.searchButton());
+    await waitFor(() => expect(screen.rowTexts()).toHaveLength(2));
+    await screen.user.type(screen.leaveInput(), '2');
+    await screen.user.click(screen.calculateButton());
+    await waitFor(() => expect(screen.one(toyVentureGoR201RetryButton)).not.toBeNull());
+    await screen.user.click(screen.one(toyVentureGoR201SchoolPickButton) as HTMLElement);
+
+    expect(screen.one(toyVentureGoR201SelectedSchoolLabel)?.textContent).toContain('예시중학교');
+    expect(screen.one(toyVentureGoR201RequestError)).toBeNull();
+    expect(screen.one(toyVentureGoR201RetryButton)).toBeNull();
+  });
+
   it('연차 칸에서 숫자를 넣고 Enter 를 누르면 계산을 요청한다', async () => {
     const screen = mount({ saved: example, fetchCalendar: () => new Promise(() => {}) });
 

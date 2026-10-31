@@ -144,6 +144,8 @@ export function SchoolSearchScreen(): React.JSX.Element {
   };
 
   const pick = (school: School): void => {
+    // 다른 학교를 고르면 직전 계산 실패 표시를 지운다. 남겨 두면 다시 시도가 예전 학교로 나간다.
+    setCalc((current) => (current.status === 'error' ? { status: 'idle' } : current));
     setSelected(school);
     store.saveSchool(school);
   };
