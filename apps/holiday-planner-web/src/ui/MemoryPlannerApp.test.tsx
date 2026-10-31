@@ -45,9 +45,9 @@ function mount(initialPath: string, onNavigate?: (path: string) => void) {
   );
 }
 
+// /result 는 계산 결과가 없으면 첫 화면으로 돌려보내므로 아래 따로 본다.
 const screens = [
   { path: '/', number: '01' },
-  { path: '/result', number: '02' },
   { path: '/report', number: '04' },
   { path: '/about', number: '05' },
   { path: '/schools/7010001', number: '06' },
@@ -67,6 +67,13 @@ describe('MemoryPlannerApp 의 공통 머리글과 바닥글', () => {
     mount(path);
 
     expect(currentPath()).toBe(path);
+  });
+
+  it('계산 결과 없이 /result 로 열면 첫 화면으로 돌아가 01 번 화면 Key 를 단다', () => {
+    const { container } = mount('/result');
+
+    expect(currentPath()).toBe('/');
+    expect(container.querySelector(byUxKey('ux.toy_venture_go_r2.01.service_name'))?.textContent).toBe('가족 연휴 계산기');
   });
 
   it('바닥글 서비스 안내를 누르면 서비스 안내 경로로 이동하고 이동 알림을 한 번 받는다', async () => {

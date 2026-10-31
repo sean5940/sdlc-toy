@@ -4,14 +4,35 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type React from 'react';
-import { schoolSelectViewEvent } from '../analytics/events';
+import type { PlannerAnalytics } from '../analytics/consentAnalytics';
+import {
+  planCalculatedEvent,
+  scheduleReportClickEvent,
+  schoolSelectViewEvent,
+} from '../analytics/events';
+import type { PlanCalculatedParams } from '../analytics/events';
 import { PlannerOffline } from '../api/plannerApi';
+import type { ReportReason } from '../api/plannerApi';
+import { dayKind } from '../core/breakPlanner';
+import type { BreakPlan, DayKind } from '../core/breakPlanner';
+import { addDays, daysBetween, koreanWeekdayShort, weekdayOf } from '../core/calendarDate';
+import type { IsoDate } from '../core/calendarDate';
 import { schoolLevelLabel } from '../core/school';
 import type { School } from '../core/school';
 import { isSearchableQuery, normalizeSearchQuery, parseLeaveDays } from '../core/validation';
 import type { ConsentChoice } from '../storage/plannerStore';
 import { usePlanner } from './PlannerProvider';
+import type { PlanResult } from './PlannerProvider';
 import {
+  toyVentureGoR202AlertTitle,
+  toyVentureGoR202BreakRange,
+  toyVentureGoR202LeaveDates,
+  toyVentureGoR202LeaveUsed,
+  toyVentureGoR202PricingOpenButton,
+  toyVentureGoR202ReportLink,
+  toyVentureGoR202ResultEmpty,
+  toyVentureGoR202SchoolNotice,
+  toyVentureGoR202UnpublishedNote,
   toyVentureGoR201CalculateButton,
   toyVentureGoR201ConsentAcceptButton,
   toyVentureGoR201LeaveDaysHint,
@@ -31,6 +52,15 @@ import {
   toyVentureGoR201ServiceName,
   toyVentureGoR202ServiceGuideLink,
   toyVentureGoR202ServiceName,
+  toyVentureGoR204BackToResultLink,
+  toyVentureGoR204ReasonNotFit,
+  toyVentureGoR204ReasonOther,
+  toyVentureGoR204ReasonRequired,
+  toyVentureGoR204ReasonWrongSchedule,
+  toyVentureGoR204ReportDone,
+  toyVentureGoR204ReportSubmitButton,
+  toyVentureGoR204RequestError,
+  toyVentureGoR204RetryButton,
   toyVentureGoR204ServiceGuideLink,
   toyVentureGoR204ServiceName,
   toyVentureGoR205ServiceGuideLink,
@@ -302,16 +332,306 @@ function SchoolRow(props: { school: School; isSelected: boolean; onPick: (school
   );
 }
 
-export function ResultScreen(): React.JSX.Element {
-  return <div />;
+// 추천 구간 앞뒤로 하루씩 더 그린다.
+const stripPadDays = 1;
+
+const dayKindLabels: Record<DayKind, string> = {
+  weekend: '주말',
+  holiday: '공휴일',
+  closure: '휴업',
+  school: '수업',
+};
+
+interface StripDay {
+  date: IsoDate;
+  label: string;
+  isRed: boolean;
+  inRange: boolean;
+  isRangeStart: boolean;
+}
+
+function planStrip(result: PlanResult, plan: BreakPlan): StripDay[] {
+  const input = {
+    today: result.today,
+    scheduleEnd: result.calendar.scheduleEnd,
+    holidays: result.calendar.holidays,
+    schoolClosures: result.calendar.schoolClosures,
+  };
+  const first = addDays(plan.start, -stripPadDays);
+  const length = daysBetween(first, plan.end) + stripPadDays + 1;
+  const days: StripDay[] = [];
+  for (let i = 0; i < length; i += 1) {
+    const date = addDays(first, i);
+    const kind = dayKind(date, input);
+    days.push({
+      date,
+      label: plan.leaveDates.includes(date) ? '연차' : dayKindLabels[kind],
+      isRed: weekdayOf(date) === 0 || kind === 'holiday',
+      inRange: date >= plan.start && date <= plan.end,
+      isRangeStart: date === plan.start,
+    });
+  }
+  return days;
+}
+
+function StripCell(props: { day: StripDay; rangeDays: number }): React.JSX.Element {
+  const { day, rangeDays } = props;
+  return (
+    <li data-date={day.date} className="relative flex w-12 shrink-0 flex-col items-center gap-0.5 pb-7 text-sm">
+      <span className="text-muted-foreground">{koreanWeekdayShort(day.date)}</span>
+      <span className={day.isRed ? 'text-lg font-bold text-destructive' : 'text-lg font-bold'}>
+        {String(Number(day.date.slice(8)))}
+      </span>
+      <span className="text-xs">{day.label}</span>
+      <span className={day.inRange ? 'h-1.5 w-full bg-primary' : 'h-1.5 w-full'} aria-hidden="true" />
+      {day.isRangeStart ? (
+        <span className="absolute bottom-0 left-0 whitespace-nowrap bg-primary px-1 text-xs font-bold text-primary-foreground">
+          함께 쉬는 {rangeDays}일
+        </span>
+      ) : null}
+    </li>
+  );
+}
+
+// 신고 화면에서 돌아오면 ResultScreen 이 다시 마운트되므로 보낸 결과 id 를 분석 객체별로 기억한다.
+const loggedResultIds = new WeakMap<PlannerAnalytics, Set<string>>();
+
+export function ResultScreen(): React.JSX.Element | null {
+  const { result, navigator, analytics } = usePlanner();
+
+  useEffect(() => {
+    if (result === null) navigator.replace('/');
+  }, [result, navigator]);
+
+  useEffect(() => {
+    if (result === null) return;
+    let sent = loggedResultIds.get(analytics);
+    if (sent === undefined) {
+      sent = new Set();
+      loggedResultIds.set(analytics, sent);
+    }
+    if (sent.has(result.id)) return;
+    sent.add(result.id);
+    const params: PlanCalculatedParams = {
+      region_code: result.school.officeCode,
+      school_level: result.school.level,
+      leave_days: result.leaveDays,
+      max_streak_days: result.plan?.days ?? 0,
+    };
+    analytics.logEvent(planCalculatedEvent, { ...params });
+  }, [result, analytics]);
+
+  if (result === null) return null;
+  const { plan, school, leaveDays, calendar } = result;
+  return (
+    <div className="mx-auto flex min-w-0 max-w-2xl flex-col gap-4">
+      <p className="text-sm text-muted-foreground">
+        {school.name}, 연차 {leaveDays}일 기준
+      </p>
+      <h1 className="text-2xl font-bold">함께 쉬는 가장 긴 연휴</h1>
+      {plan === null ? (
+        <p {...uxKey(toyVentureGoR202ResultEmpty)} className="font-bold">
+          이 학교의 다음 학사일정이 아직 공개되지 않았어요
+        </p>
+      ) : (
+        <>
+          <p {...uxKey(toyVentureGoR202BreakRange)} className="text-xl font-bold">
+            {`${plan.start} ~ ${plan.end}, ${plan.days}일`}
+          </p>
+          <div
+            role="region"
+            aria-label="연휴 날짜 칸"
+            tabIndex={0}
+            className="min-w-0 max-w-full overflow-x-auto focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ol className="flex w-max gap-1">
+              {planStrip(result, plan).map((day) => (
+                <StripCell key={day.date} day={day} rangeDays={plan.days} />
+              ))}
+            </ol>
+          </div>
+          <p>
+            <span className="font-bold">연차 쓸 날</span>{' '}
+            <span {...uxKey(toyVentureGoR202LeaveDates)}>
+              {plan.leaveDates.length === 0 ? '연차 없이 쉬는 구간이에요' : plan.leaveDates.join(', ')}
+            </span>
+          </p>
+          <p {...uxKey(toyVentureGoR202LeaveUsed)}>연차 {plan.leaveDates.length}일 사용</p>
+          {calendar.scheduleEnd !== null ? (
+            <p {...uxKey(toyVentureGoR202UnpublishedNote)} className="text-sm text-muted-foreground">
+              {addDays(calendar.scheduleEnd, 1)} 이후 학사일정 미공개
+            </p>
+          ) : null}
+        </>
+      )}
+      <p {...uxKey(toyVentureGoR202SchoolNotice)} className="text-sm">
+        학교 공지로 날짜를 확인하세요
+      </p>
+      <a
+        href="/report"
+        onClick={(event) => {
+          event.preventDefault();
+          analytics.logEvent(scheduleReportClickEvent);
+          navigator.push('/report');
+        }}
+        {...uxKey(toyVentureGoR202ReportLink)}
+        className="text-sm underline focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        학사일정 오류 신고
+      </a>
+      <AlertPanel />
+    </div>
+  );
 }
 
 export function AlertPanel(): React.JSX.Element {
-  return <div />;
+  return (
+    <section className="flex flex-wrap items-center gap-3 rounded-md border border-border bg-card p-4 text-card-foreground">
+      <h2 {...uxKey(toyVentureGoR202AlertTitle)} className="flex-1 font-bold">
+        학사일정이 바뀌면 알려 드려요
+      </h2>
+      <button type="button" {...uxKey(toyVentureGoR202PricingOpenButton)} className={screenButtonClass}>
+        가격 보기
+      </button>
+    </section>
+  );
 }
 
+type ReportState =
+  | { status: 'idle' }
+  | { status: 'sending' }
+  | { status: 'done' }
+  | { status: 'error'; offline: boolean };
+
+const reportReasons: { value: ReportReason; uxKey: string; label: string }[] = [
+  { value: 'wrong_schedule', uxKey: toyVentureGoR204ReasonWrongSchedule, label: '학사일정이 틀렸어요' },
+  { value: 'not_fit', uxKey: toyVentureGoR204ReasonNotFit, label: '추천이 우리 집과 맞지 않아요' },
+  { value: 'other', uxKey: toyVentureGoR204ReasonOther, label: '기타' },
+];
+
 export function ReportScreen(): React.JSX.Element {
-  return <div />;
+  const { api, navigator } = usePlanner();
+  const [reason, setReason] = useState<ReportReason | null>(null);
+  const [required, setRequired] = useState(false);
+  const [report, setReport] = useState<ReportState>({ status: 'idle' });
+  const firstRadio = useRef<HTMLInputElement>(null);
+
+  const send = async (picked: ReportReason): Promise<void> => {
+    setReport({ status: 'sending' });
+    try {
+      await api.submitReport(picked);
+      setReport({ status: 'done' });
+    } catch (err) {
+      setReport({ status: 'error', offline: err instanceof PlannerOffline });
+    }
+  };
+
+  const submit = (event: React.FormEvent): void => {
+    event.preventDefault();
+    if (report.status === 'sending') return;
+    if (reason === null) {
+      setRequired(true);
+      firstRadio.current?.focus();
+      return;
+    }
+    void send(reason);
+  };
+
+  const pick = (value: ReportReason): void => {
+    setReason(value);
+    setRequired(false);
+  };
+
+  return (
+    <div className="mx-auto flex min-w-0 max-w-2xl flex-col gap-4">
+      <h1 className="text-2xl font-bold">학사일정 오류 신고</h1>
+      {report.status === 'done' ? (
+        <p {...uxKey(toyVentureGoR204ReportDone)} className="font-bold">
+          신고가 접수됐어요
+        </p>
+      ) : (
+        <form className="flex min-w-0 flex-col gap-3" onSubmit={submit}>
+          <fieldset className="flex min-w-0 flex-col gap-2">
+            <legend className="mb-2 font-bold">어떤 점이 맞지 않았나요?</legend>
+            {reportReasons.map((item, index) => (
+              <ReasonRow
+                key={item.value}
+                label={item.label}
+                uxKeyName={item.uxKey}
+                value={item.value}
+                checked={reason === item.value}
+                onPick={pick}
+                inputRef={index === 0 ? firstRadio : undefined}
+              />
+            ))}
+          </fieldset>
+          {required ? (
+            <p {...uxKey(toyVentureGoR204ReasonRequired)} role="alert" className="text-sm font-bold text-destructive">
+              사유를 하나 골라 주세요
+            </p>
+          ) : null}
+          {report.status === 'error' ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <p {...uxKey(toyVentureGoR204RequestError)} role="alert" className="text-sm font-bold text-destructive">
+                {failureMessage(report.offline)}
+              </p>
+              <button
+                type="button"
+                {...uxKey(toyVentureGoR204RetryButton)}
+                className={screenButtonClass}
+                onClick={() => {
+                  if (reason !== null) void send(reason);
+                }}
+              >
+                다시 시도
+              </button>
+            </div>
+          ) : null}
+          <button
+            type="submit"
+            {...uxKey(toyVentureGoR204ReportSubmitButton)}
+            aria-busy={report.status === 'sending'}
+            disabled={report.status === 'sending'}
+            className={`${screenButtonClass} disabled:opacity-60`}
+          >
+            {report.status === 'sending' ? '보내는 중' : '신고 보내기'}
+          </button>
+        </form>
+      )}
+      {/* 보내기 전에도 돌아갈 수 있어야 하고, 접수 뒤에는 완료 안내 아래 그대로 남는다. */}
+      <a
+        href="/result"
+        onClick={(event) => {
+          event.preventDefault();
+          navigator.push('/result');
+        }}
+        {...uxKey(toyVentureGoR204BackToResultLink)}
+        className="text-sm underline focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        결과로 돌아가기
+      </a>
+    </div>
+  );
+}
+
+function ReasonRow(props: {
+  label: string;
+  uxKeyName: string;
+  value: ReportReason;
+  checked: boolean;
+  onPick: (value: ReportReason) => void;
+  inputRef: React.Ref<HTMLInputElement> | undefined;
+}): React.JSX.Element {
+  const { label, uxKeyName, value, checked, onPick, inputRef } = props;
+  return (
+    <label
+      {...uxKey(uxKeyName)}
+      className="flex min-h-12 min-w-0 items-center gap-3 rounded-md border border-border px-4 focus-within:ring-2 focus-within:ring-ring"
+    >
+      <input type="radio" name="report-reason" ref={inputRef} checked={checked} onChange={() => onPick(value)} />
+      {label}
+    </label>
+  );
 }
 
 const consentStatusLabels: Record<ConsentChoice, string> = {
