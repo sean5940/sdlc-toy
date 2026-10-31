@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import type React from 'react';
 import type { PlannerAnalytics } from '../analytics/consentAnalytics';
 import {
+  alertSignupSubmitEvent,
   planCalculatedEvent,
   pricingViewEvent,
   purchaseIntentClickEvent,
@@ -21,7 +22,8 @@ import { addDays, daysBetween, koreanWeekdayShort, weekdayOf } from '../core/cal
 import type { IsoDate } from '../core/calendarDate';
 import { schoolLevelLabel } from '../core/school';
 import type { School } from '../core/school';
-import { isSearchableQuery, normalizeSearchQuery, parseLeaveDays } from '../core/validation';
+import { isSearchableQuery, normalizeSearchQuery, parseLeaveDays, validateSignup } from '../core/validation';
+import type { SignupProblem } from '../core/validation';
 import type { ConsentChoice } from '../storage/plannerStore';
 import { usePlanner } from './PlannerProvider';
 import type { PlanResult } from './PlannerProvider';
@@ -73,14 +75,17 @@ import {
   toyVentureGoR205ServiceIntro,
   toyVentureGoR206ServiceGuideLink,
   toyVentureGoR206ServiceName,
+  toyVentureGoR203EmailError,
   toyVentureGoR203EmailInput,
   toyVentureGoR203PricingCloseButton,
   toyVentureGoR203PricingScope,
   toyVentureGoR203PricingTitle,
   toyVentureGoR203PrivacyCheckbox,
+  toyVentureGoR203PrivacyError,
   toyVentureGoR203PurchaseButton,
   toyVentureGoR203PurchaseNotice,
   toyVentureGoR203SignupButton,
+  toyVentureGoR203SignupDone,
   uxKey,
 } from './uxKeys';
 
@@ -495,11 +500,13 @@ export function ResultScreen(): React.JSX.Element | null {
 }
 
 export function AlertPanel(): React.JSX.Element {
-  const { analytics } = usePlanner();
+  const { api, analytics } = usePlanner();
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [consent, setConsent] = useState(false);
   const [purchaseNoticeShown, setPurchaseNoticeShown] = useState(false);
+  const [problems, setProblems] = useState<SignupProblem[]>([]);
+  const [signup, setSignup] = useState<'idle' | 'sending' | 'done'>('idle');
   const pricingViewSent = useRef(false);
   const emailInput = useRef<HTMLInputElement>(null);
 
@@ -515,6 +522,23 @@ export function AlertPanel(): React.JSX.Element {
     analytics.logEvent(purchaseIntentClickEvent);
     setPurchaseNoticeShown(true);
     emailInput.current?.focus();
+  };
+
+  const submit = async (event: React.FormEvent): Promise<void> => {
+    event.preventDefault();
+    if (signup === 'sending') return;
+    const found = validateSignup({ email, consent });
+    setProblems(found);
+    if (found.length > 0) return;
+    setSignup('sending');
+    try {
+      await api.preregister(email);
+    } catch {
+      setSignup('idle');
+      return;
+    }
+    setSignup('done');
+    analytics.logEvent(alertSignupSubmitEvent);
   };
 
   return (
@@ -554,13 +578,12 @@ export function AlertPanel(): React.JSX.Element {
               아직 결제를 받지 않아요. 이메일을 남기면 알림을 시작할 때 먼저 알려 드려요
             </p>
           ) : null}
-          <form
-            noValidate
-            className="flex flex-col gap-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-            }}
-          >
+          {signup === 'done' ? (
+            <p {...uxKey(toyVentureGoR203SignupDone)} className="font-bold">
+              등록됐어요
+            </p>
+          ) : (
+          <form noValidate className="flex flex-col gap-3" onSubmit={(event) => void submit(event)}>
             <label className="flex flex-col gap-1 text-sm font-bold">
               이메일 주소
               <input
@@ -572,6 +595,11 @@ export function AlertPanel(): React.JSX.Element {
                 className={`${inputClass} font-normal`}
               />
             </label>
+            {problems.includes('invalid_email') ? (
+              <p {...uxKey(toyVentureGoR203EmailError)} role="alert" className="text-sm font-bold text-destructive">
+                이메일 주소를 확인해 주세요
+              </p>
+            ) : null}
             <label className="flex min-h-11 items-center gap-2 text-sm">
               <input
                 type="checkbox"
@@ -582,17 +610,25 @@ export function AlertPanel(): React.JSX.Element {
               />
               개인정보 수집·이용에 동의해요
             </label>
+            {problems.includes('consent_missing') ? (
+              <p {...uxKey(toyVentureGoR203PrivacyError)} role="alert" className="text-sm font-bold text-destructive">
+                개인정보 수집·이용에 동의해 주세요
+              </p>
+            ) : null}
             <p className="text-sm text-muted-foreground">
               이메일 주소 하나만 받아 알림을 시작할 때 안내하는 데만 써요.
             </p>
             <button
               type="submit"
               {...uxKey(toyVentureGoR203SignupButton)}
-              className={`${screenButtonClass} self-start`}
+              aria-busy={signup === 'sending'}
+              disabled={signup === 'sending'}
+              className={`${screenButtonClass} self-start disabled:opacity-60`}
             >
-              사전 등록하기
+              {signup === 'sending' ? '등록하는 중' : '사전 등록하기'}
             </button>
           </form>
+          )}
         </div>
       ) : null}
     </section>

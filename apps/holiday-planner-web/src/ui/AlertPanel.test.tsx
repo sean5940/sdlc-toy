@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ConsentGatedAnalytics } from '../analytics/consentAnalytics';
 import type { PlannerApi } from '../api/plannerApi';
@@ -11,13 +11,18 @@ import {
   toyVentureGoR203EmailInput,
   toyVentureGoR203PricingCloseButton,
   toyVentureGoR203PricingScope,
+  toyVentureGoR203EmailError,
   toyVentureGoR203PricingTitle,
+  toyVentureGoR203PrivacyCheckbox,
+  toyVentureGoR203PrivacyError,
   toyVentureGoR203PurchaseButton,
   toyVentureGoR203PurchaseNotice,
+  toyVentureGoR203SignupButton,
+  toyVentureGoR203SignupDone,
 } from './uxKeys';
 
-function mount() {
-  const preregister = vi.fn(async () => {});
+function mount(registerImpl: (email: string) => Promise<void> = async () => {}) {
+  const preregister = vi.fn(registerImpl);
   const api: PlannerApi = {
     searchSchools: async () => [],
     lookupSchool: async () => null,
@@ -97,5 +102,85 @@ describe('AlertPanel 이용권 구매하기', () => {
     expect(sent('purchase_intent_click')).toHaveLength(1);
     expect(preregister).not.toHaveBeenCalled();
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('AlertPanel 사전 등록', () => {
+  function openAndFill(m: ReturnType<typeof mount>, email: string, agree: boolean) {
+    m.click(toyVentureGoR202PricingOpenButton);
+    fireEvent.change(m.key<HTMLInputElement>(toyVentureGoR203EmailInput)!, { target: { value: email } });
+    if (agree) fireEvent.click(m.key(toyVentureGoR203PrivacyCheckbox)!);
+  }
+
+  it('동의 없이 등록하면 동의 안내만 보이고 요청은 가지 않는다', () => {
+    const m = mount();
+    openAndFill(m, 'parent@example.com', false);
+
+    m.click(toyVentureGoR203SignupButton);
+
+    expect(m.key(toyVentureGoR203PrivacyError)?.textContent).toBe('개인정보 수집·이용에 동의해 주세요');
+    expect(m.key(toyVentureGoR203EmailError)).toBeNull();
+    expect(m.preregister).not.toHaveBeenCalled();
+  });
+
+  it('이메일 모양이 아니면 이메일 안내만 보이고 요청은 가지 않는다', () => {
+    const m = mount();
+    openAndFill(m, 'parent@', true);
+
+    m.click(toyVentureGoR203SignupButton);
+
+    expect(m.key(toyVentureGoR203EmailError)?.textContent).toBe('이메일 주소를 확인해 주세요');
+    expect(m.key(toyVentureGoR203PrivacyError)).toBeNull();
+    expect(m.preregister).not.toHaveBeenCalled();
+  });
+
+  it('동의도 비고 이메일도 틀리면 안내 둘이 함께 보인다', () => {
+    const m = mount();
+    openAndFill(m, 'parent@', false);
+
+    m.click(toyVentureGoR203SignupButton);
+
+    expect(m.key(toyVentureGoR203EmailError)).not.toBeNull();
+    expect(m.key(toyVentureGoR203PrivacyError)).not.toBeNull();
+    expect(m.preregister).not.toHaveBeenCalled();
+  });
+
+  it('등록 버튼을 두 번 눌러도 입력한 이메일로 요청이 한 번 가고 기다리는 동안 버튼이 잠긴다', async () => {
+    let finish: () => void = () => {};
+    const m = mount(() => new Promise<void>((resolve) => (finish = resolve)));
+    openAndFill(m, 'parent@example.com', true);
+
+    m.click(toyVentureGoR203SignupButton);
+    m.click(toyVentureGoR203SignupButton);
+
+    const button = m.key<HTMLButtonElement>(toyVentureGoR203SignupButton)!;
+    expect(button.disabled).toBe(true);
+    expect(button.textContent).toBe('등록하는 중');
+    expect(m.preregister.mock.calls).toEqual([['parent@example.com']]);
+    await act(async () => finish());
+  });
+
+  it('요청이 끝나기 전에는 등록 이벤트가 없고 끝난 뒤 이메일 없이 한 번 나간다', async () => {
+    let finish: () => void = () => {};
+    const m = mount(() => new Promise<void>((resolve) => (finish = resolve)));
+    openAndFill(m, 'parent@example.com', true);
+
+    m.click(toyVentureGoR203SignupButton);
+    expect(m.sent('alert_signup_submit')).toHaveLength(0);
+
+    await act(async () => finish());
+
+    expect(m.sent('alert_signup_submit')).toEqual([['alert_signup_submit']]);
+  });
+
+  it('등록이 끝나면 입력 칸 자리에 등록됐어요가 보이고 칸은 접히지 않는다', async () => {
+    const m = mount();
+    openAndFill(m, 'parent@example.com', true);
+
+    m.click(toyVentureGoR203SignupButton);
+
+    await waitFor(() => expect(m.key(toyVentureGoR203SignupDone)?.textContent).toBe('등록됐어요'));
+    expect(m.key(toyVentureGoR203EmailInput)).toBeNull();
+    expect(m.key(toyVentureGoR203PricingTitle)).not.toBeNull();
   });
 });
