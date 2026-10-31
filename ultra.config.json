@@ -4,6 +4,12 @@
     "dart format {files:*.dart,!*.g.dart,!*.freezed.dart}"
   ],
   "test_report": ".dart_tool/ultra-test-report.json",
+  "tc_runners": [
+    {"kind": "flutter"},
+    {"kind": "vitest", "cwd": "apps/holiday-planner-web"},
+    {"kind": "playwright", "cwd": "apps/holiday-planner-web",
+     "prepare": "HOLIDAY_PLANNER_FIXTURE=e2e/acceptance/fixtures/guide-data.json HOLIDAY_PLANNER_TODAY=2027-05-01 npm run build"}
+  ],
   "gates": [
     "flutter analyze",
     "flutter test --exclude-tags acceptance --file-reporter json:.dart_tool/ultra-test-report.json",
