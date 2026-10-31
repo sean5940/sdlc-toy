@@ -151,6 +151,8 @@ export function createApiGuideDataSource(options: {
       const schools = entries.filter((entry): entry is GuideSchool => entry !== null);
       const missing = lookupFailures + calendarFailures;
       const denominator = confirmed + lookupFailures;
+      // 분모가 0 이면 나눗셈이 NaN 이 돼 통과해 버린다. 대상 학교가 하나도 없는 목록은 못 받은 것으로 본다.
+      if (denominator === 0) throw new Error('안내 페이지 대상 학교가 하나도 없습니다');
       if (missing / denominator > maxMissingRatio) {
         throw new Error(`안내 페이지 대상에서 빠진 학교 ${missing}곳이 기준을 넘었습니다`);
       }

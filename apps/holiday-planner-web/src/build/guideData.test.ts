@@ -157,6 +157,14 @@ describe('createApiGuideDataSource', () => {
     ).rejects.toThrow();
   });
 
+  it('학교 목록이 비어 대상 학교가 하나도 없으면 던진다', async () => {
+    const { fetchImpl } = fakeFetch([]);
+
+    await expect(
+      createApiGuideDataSource({ origin: 'https://api.test.local', fetchImpl, retryDelaysMs: retryNow }).load(builtOn),
+    ).rejects.toThrow('하나도 없습니다');
+  });
+
   it('서버 주소가 빈 문자열이면 요청을 보내지 않고 던진다', async () => {
     const { fetchImpl, calls } = fakeFetch(['7000001']);
 
