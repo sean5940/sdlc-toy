@@ -73,6 +73,12 @@ import {
   toyVentureGoR205ConsentStatus,
   toyVentureGoR205SchoolNotice,
   toyVentureGoR205ServiceIntro,
+  toyVentureGoR206CalculateButton,
+  toyVentureGoR206LeaveDaysHint,
+  toyVentureGoR206LeaveDaysInput,
+  toyVentureGoR206RequestError,
+  toyVentureGoR206RetryButton,
+  toyVentureGoR206SelectedSchool,
   toyVentureGoR206ServiceGuideLink,
   toyVentureGoR206ServiceName,
   toyVentureGoR203EmailError,
@@ -842,7 +848,108 @@ export function AboutScreen(): React.JSX.Element {
 }
 
 export function GuideCalculator(props: { school: School }): React.JSX.Element {
-  return <div />;
+  const { school } = props;
+  const { analytics, calculate } = usePlanner();
+  const [leaveText, setLeaveText] = useState('');
+  const [leaveWarn, setLeaveWarn] = useState(false);
+  const [calc, setCalc] = useState<CalcState>({ status: 'idle' });
+  const lastDays = useRef<number | null>(null);
+  const viewLogged = useRef(false);
+
+  useEffect(() => {
+    // StrictMode 가 effect 를 두 번 돌려도 ref 가 남아 한 번만 보낸다.
+    if (viewLogged.current) return;
+    viewLogged.current = true;
+    analytics.logEvent(schoolSelectViewEvent);
+  }, [analytics]);
+
+  const runCalculate = async (days: number): Promise<void> => {
+    lastDays.current = days;
+    setCalc({ status: 'loading' });
+    try {
+      await calculate(school, days);
+    } catch (err) {
+      setCalc({ status: 'error', offline: err instanceof PlannerOffline });
+      return;
+    }
+    // 성공하면 calculate 가 결과 화면으로 옮기므로 이 화면은 곧 사라진다. 그 전까지 진행 표시를 지운다.
+    setCalc({ status: 'idle' });
+  };
+
+  const submitCalculate = (event: React.FormEvent): void => {
+    event.preventDefault();
+    if (calc.status === 'loading') return;
+    const days = parseLeaveDays(leaveText);
+    if (days === null) {
+      setLeaveWarn(true);
+      return;
+    }
+    setLeaveWarn(false);
+    void runCalculate(days);
+  };
+
+  const retryCalculate = (): void => {
+    if (lastDays.current !== null) void runCalculate(lastDays.current);
+  };
+
+  return (
+    <section className="flex min-w-0 flex-col gap-3">
+      <h2 className="text-lg font-bold">내 연차로 다시 계산하기</h2>
+      <p>
+        <span className="text-sm text-muted-foreground">학교</span>{' '}
+        <span {...uxKey(toyVentureGoR206SelectedSchool)} className="font-bold">
+          {school.name}
+        </span>
+      </p>
+      <form className="flex min-w-0 flex-col gap-2" onSubmit={submitCalculate}>
+        <label htmlFor="guide-leave-days-input" className="font-bold">
+          쓸 수 있는 연차 일수
+        </label>
+        <div className="flex min-w-0 items-center gap-2">
+          <input
+            id="guide-leave-days-input"
+            type="text"
+            inputMode="numeric"
+            {...uxKey(toyVentureGoR206LeaveDaysInput)}
+            className={`${inputClass} min-w-0 flex-1`}
+            value={leaveText}
+            onChange={(event) => setLeaveText(event.target.value)}
+          />
+          <span>일</span>
+        </div>
+        <p
+          {...uxKey(toyVentureGoR206LeaveDaysHint)}
+          className={leaveWarn ? 'text-sm font-bold text-destructive' : 'text-sm text-muted-foreground'}
+        >
+          0~25 사이 정수로 넣어 주세요
+        </p>
+        {calc.status === 'error' ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p {...uxKey(toyVentureGoR206RequestError)} role="alert" className="text-sm font-bold text-destructive">
+              {failureMessage(calc.offline)}
+            </p>
+            <button
+              type="button"
+              {...uxKey(toyVentureGoR206RetryButton)}
+              className={screenButtonClass}
+              onClick={retryCalculate}
+            >
+              다시 시도
+            </button>
+          </div>
+        ) : null}
+        <button
+          type="submit"
+          {...uxKey(toyVentureGoR206CalculateButton)}
+          aria-busy={calc.status === 'loading'}
+          disabled={calc.status === 'loading'}
+          className={`${screenButtonClass} disabled:opacity-60`}
+        >
+          {calc.status === 'loading' ? '계산하는 중' : '연휴 계산하기'}
+        </button>
+      </form>
+    </section>
+  );
 }
 
 // 서버 렌더와 첫 하이드레이션에서는 선택을 읽지 않는다. 저장된 선택을 읽는 클라이언트와
