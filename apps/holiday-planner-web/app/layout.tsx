@@ -1,10 +1,14 @@
 import type { Metadata } from 'next';
 import type React from 'react';
+import { siteUrl } from '../src/build/apiOrigin';
+import { homeDescription, serviceName } from '../src/build/seo';
 import { AppShell } from '../src/ui/AppShell';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: '가족 연휴 계산기',
+  metadataBase: siteUrl(),
+  title: serviceName,
+  description: homeDescription,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
