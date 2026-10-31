@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { siteUrl } from '../../src/build/apiOrigin';
-import { aboutDescription, aboutPageJsonLd, pageMetadata, serviceName } from '../../src/build/seo';
+import { aboutDescription, aboutFaqJsonLd, aboutPageJsonLd, pageMetadata, serviceName } from '../../src/build/seo';
 import { JsonLd } from '../../src/ui/JsonLd';
 import { AboutScreen } from '../../src/ui/screens';
 
@@ -14,6 +14,7 @@ export default function AboutPage() {
   return (
     <>
       <JsonLd data={aboutPageJsonLd(siteUrl())} />
+      <JsonLd data={aboutFaqJsonLd(siteUrl())} />
       <AboutScreen />
     </>
   );
