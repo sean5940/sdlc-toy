@@ -135,7 +135,7 @@ batch 를 끝낸 워커가 여기에 옮겨 적는다. 채팅으로만 보고하
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
 | 1 | V1 충족 · widget test/acceptance/guideLines.test.ts TC-041 green (batch 1 몫인 guideLines·fixture 소스). V3 충족 · unit src/build/guideData.test.ts·apiOrigin.test.ts + gate_verify.sh green (tests_run=249). V2·V4 는 batch 2·3 몫 | skip: worktree 에서 graphify MCP 가 막혀 있다. export 시그니처 변화는 createApiGuideDataSource 선택 옵션 2개 추가, buildApiOrigin·siteUrl 인자 기본값 추가뿐이라 호환된다 | 안 돌림 — 무인 워커 시간 제한, 판별자는 1% 경계(100곳 중 1곳 통과, 2곳 던짐) 쌍 | - 테스트: src/build/guideData.test.ts ← V3 — 케이스 10개 / 경계값 2·단위 변환 0·판정 순서 2·null 빈값 3·화면 동작 0 (나머지 1은 초등 거르기 판정)<br>- 테스트: src/build/apiOrigin.test.ts ← V3 — 케이스 5개 / 경계값 0·단위 변환 0·판정 순서 2·null 빈값 3·화면 동작 0<br>- 테스트 이름: 제목 15개 대조, 걸린 것 없음<br>- 케이스 판단: 시나리오 15개 = 케이스 15개, 모두 V·결함 종류 대응. 모킹은 가짜 fetchImpl 하나(서버 응답 대체)<br>- 주석 문체: 직역·의인화·자리 0건 |
-| 2 | | | | |
+| 2 | V1 충족 · widget test/acceptance/guideCalculator.test.tsx TC-021, events.test.tsx TC-030, requestStates.test.tsx TC-031 green (3파일 7건). V3 충족 · static gate_verify.sh GATE_VERIFY_RESULT=green (tests_run=249). V4 충족 · static ui_lint.py 위반 0. V2 는 batch 3 몫 | skip: GuideCalculator 는 시그니처 불변(스텁을 채움), MemoryPlannerApp 은 내부 분기 한 곳만 바꿨고 worktree 에서 graphify MCP 가 막혀 있다. 이름 Grep 으로 센 참조는 계획 5절 그대로 5 이하 | 안 돌림 — 새 테스트가 없고 인수 테스트(TC-021·030·031)로 갈음 | - 테스트: 새로 쓴 테스트 없음. 인수 테스트 3파일과 기존 src/ui/MemoryPlannerApp.test.tsx(11건 green)로 갈음 ← V1 — 계산 호출·이동·진행 표시·이벤트 한 번은 TASK-0b 인수 테스트가 받는다. 실패 안내(request_error)·다시 시도(retry_button) 분기는 인수 테스트에 단언이 없고 새 테스트도 없어 미검증이다(SchoolSearchScreen 과 같은 구조로 구현해 TC-032 경로에 기댐)<br>- 주석 문체: 직역·의인화·자리 0건 |
 | 3 | | | | |
 
 ## N. Notes
