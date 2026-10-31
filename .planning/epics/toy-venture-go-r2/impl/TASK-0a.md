@@ -138,13 +138,13 @@ batch 를 끝낸 워커가 채운다. 비어 있다는 것 자체가 미실행 �
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
 | 1 | V1 부분 충족(typecheck 오류 0건, 경로·이름 대조는 batch 2~6c 몫) · static `npm --prefix apps/holiday-planner-web run typecheck`<br>V2 부분 충족(lint 오류 0건, 경고 1건) · static `npm --prefix apps/holiday-planner-web run lint`. 최종 충족은 6c 뒤 | skip: 신규 디렉토리, 기존 심볼 수정 없음 | 해당 없음(설정 batch, 판정 로직 없음) | 없음(설정 batch) |
-| 2 | | | | |
-| 3 | | | | |
-| 4 | | | | |
-| 5 | | | | |
-| 6a | | | | |
-| 6b | | | | |
-| 6c | | | | |
+| 2 | V1·V2 부분 충족 · static typecheck·lint 오류 0건<br>V4 충족 · unit 임시 stub-smoke(planBreak null, parseLeaveDays null, normalizeSearchQuery '', validateSignup []) 통과 | skip: 신규 디렉토리, 기존 심볼 수정 없음 | 해당 없음(스텁, 판정 로직 없음) | 없음(스텁). V4 는 임시 stub-smoke 확인, 커밋 안 함 |
+| 3 | V1·V2 부분 충족 · static typecheck·lint 오류 0건 | skip: 신규 디렉토리, 기존 심볼 수정 없음 | 해당 없음 | 없음(스텁) |
+| 4 | V1·V2 부분 충족 · static typecheck·lint 오류 0건<br>V3 충족 · static grep -cE 결과 74, 값 74개를 brief 5절 표 순서·값과 대조 | skip: 신규 디렉토리, 기존 심볼 수정 없음 | 해당 없음 | 없음(스텁) |
+| 5 | V1·V2 부분 충족 · static typecheck·lint 오류 0건<br>V4 충족 · unit 임시 stub-smoke(guideLines 두 빈 배열) 통과 | skip: 신규 디렉토리, 기존 심볼 수정 없음 | 해당 없음 | 임시 stub-smoke 확인, 커밋 안 함 |
+| 6a | V1·V2 부분 충족 · static typecheck·lint 오류 0건 | skip: 신규 디렉토리, 기존 심볼 수정 없음 | 해당 없음 | 없음(스텁) |
+| 6b | V1·V2 부분 충족 · static typecheck·lint 오류 0건 | skip: 신규 디렉토리, 기존 심볼 수정 없음 | 해당 없음 | 없음(스텁) |
+| 6c | V1·V2 충족 · static typecheck·lint 오류 0건<br>V5 충족 · unit gate_verify.sh green(tests_run=249) | skip: 신규 디렉토리, 기존 심볼 수정 없음 | 해당 없음 | 없음(스텁) |
 
 ## N. Notes
 
