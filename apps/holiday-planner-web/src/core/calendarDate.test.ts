@@ -47,6 +47,10 @@ describe('addDays', () => {
   it('형식이 틀린 날짜는 빈 문자열을 돌려주고 던지지 않는다', () => {
     expect(addDays('2027-02-30', 1)).toBe('');
   });
+
+  it('Date 표현 범위를 넘는 큰 수를 더하면 빈 문자열을 돌려주고 던지지 않는다', () => {
+    expect(addDays('2027-05-01', 1e12)).toBe('');
+  });
 });
 
 describe('daysBetween', () => {
@@ -95,5 +99,9 @@ describe('todayInSeoul', () => {
 
   it('UTC 14시 59분 59초는 서울 아직 같은 날이라 그날 날짜를 돌려준다', () => {
     expect(todayInSeoul(new Date('2027-04-30T14:59:59Z'))).toBe('2027-04-30');
+  });
+
+  it('잘못된 Date 를 받으면 빈 문자열을 돌려주고 던지지 않는다', () => {
+    expect(todayInSeoul(new Date(NaN))).toBe('');
   });
 });

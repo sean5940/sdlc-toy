@@ -25,6 +25,11 @@ function epochDay(date: IsoDate): number {
   return ms / MS_PER_DAY;
 }
 
+// Date 가 표현 범위를 벗어나면 toISOString 이 던지므로 빈 문자열로 돌려준다.
+function isoOf(date: Date): IsoDate {
+  return Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 10) : '';
+}
+
 export function isIsoDate(value: string): boolean {
   return !Number.isNaN(epochDay(value));
 }
@@ -32,7 +37,7 @@ export function isIsoDate(value: string): boolean {
 export function addDays(date: IsoDate, n: number): IsoDate {
   const day = epochDay(date);
   if (Number.isNaN(day) || !Number.isFinite(n)) return '';
-  return new Date((day + n) * MS_PER_DAY).toISOString().slice(0, 10);
+  return isoOf(new Date((day + n) * MS_PER_DAY));
 }
 
 export function daysBetween(from: IsoDate, to: IsoDate): number {
@@ -61,5 +66,5 @@ export function koreanWeekdayName(date: IsoDate): string {
 
 // 서울은 UTC+9 고정(서머타임 없음)이라 9시간을 더해 UTC 날짜로 읽는다.
 export function todayInSeoul(now: Date = new Date()): IsoDate {
-  return new Date(now.getTime() + SEOUL_OFFSET_MS).toISOString().slice(0, 10);
+  return isoOf(new Date(now.getTime() + SEOUL_OFFSET_MS));
 }
