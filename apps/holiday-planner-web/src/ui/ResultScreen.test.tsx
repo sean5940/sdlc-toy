@@ -1,5 +1,7 @@
-import { act, render } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, fireEvent, render } from '@testing-library/react';
+import { StrictMode, useState } from 'react';
+import type React from 'react';
+import { describe, expect, it, vi } from 'vitest';
 import { ConsentGatedAnalytics } from '../analytics/consentAnalytics';
 import type { PlannerApi } from '../api/plannerApi';
 import type { PlannerCalendar } from '../core/plannerCalendar';
@@ -147,6 +149,101 @@ describe('ResultScreen 빈 결과와 미공개 표시', () => {
 
     expect(key(toyVentureGoR202LeaveDates)?.textContent).toBe('연차 없이 쉬는 구간이에요');
     expect(key(toyVentureGoR202LeaveUsed)?.textContent).toBe('연차 0일 사용');
+  });
+});
+
+function mountWithSpy(calendar: PlannerCalendar, strict = false) {
+  const api: PlannerApi = {
+    searchSchools: async () => [],
+    lookupSchool: async () => null,
+    fetchCalendar: async () => calendar,
+    preregister: async () => {},
+    submitReport: async () => {},
+  };
+  const paths: string[] = [];
+  const store = createMemoryPlannerStore();
+  const analytics = new ConsentGatedAnalytics({ store, createTransport: () => null });
+  const logEvent = vi.spyOn(analytics, 'logEvent');
+  let calculate!: (school: School, leaveDays: number) => Promise<void>;
+  let setShown!: (shown: boolean) => void;
+  function Host(): React.JSX.Element | null {
+    calculate = usePlanner().calculate;
+    const [shown, set] = useState(true);
+    setShown = set;
+    return shown ? <ResultScreen /> : null;
+  }
+  const tree = (
+    <PlannerProvider
+      api={api}
+      store={store}
+      analytics={analytics}
+      navigator={{ push: (path) => paths.push(path), replace: (path) => paths.push(path) }}
+      today="2027-05-01"
+    >
+      <Host />
+    </PlannerProvider>
+  );
+  const view = render(strict ? <StrictMode>{tree}</StrictMode> : tree);
+  const open = (leaveDays: number) => act(() => calculate(school, leaveDays));
+  const toggle = (shown: boolean) => act(() => setShown(shown));
+  const sent = (name: string) => logEvent.mock.calls.filter(([n]) => n === name);
+  return { container: view.container, paths, open, toggle, sent };
+}
+
+describe('ResultScreen 분석 이벤트', () => {
+  it('같은 계산 결과 화면을 닫았다 다시 열어도 계산 이벤트는 한 번이다', async () => {
+    const { open, toggle, sent } = mountWithSpy(mayCalendar);
+    await open(2);
+    expect(sent('plan_calculated')).toHaveLength(1);
+
+    toggle(false);
+    toggle(true);
+
+    expect(sent('plan_calculated')).toHaveLength(1);
+  });
+
+  it('다시 계산해 새 결과가 나오면 계산 이벤트를 한 번 더 보낸다', async () => {
+    const { open, sent } = mountWithSpy(mayCalendar);
+    await open(2);
+    await open(3);
+
+    expect(sent('plan_calculated')).toHaveLength(2);
+  });
+
+  it('엄격 모드가 효과를 두 번 돌려도 계산 이벤트는 한 번이다', async () => {
+    const { open, sent } = mountWithSpy(mayCalendar, true);
+    await open(2);
+
+    expect(sent('plan_calculated')).toHaveLength(1);
+  });
+
+  it('계산 이벤트는 지역 코드와 학교급과 연차 일수와 가장 긴 연휴 일수 네 개만 싣는다', async () => {
+    const { open, sent } = mountWithSpy(mayCalendar);
+    await open(2);
+
+    expect(sent('plan_calculated')[0]?.[1]).toEqual({
+      region_code: 'B10',
+      school_level: 'elementary',
+      leave_days: 2,
+      max_streak_days: 5,
+    });
+  });
+
+  it('학사일정이 비어 연휴가 없으면 가장 긴 연휴 일수는 0으로 보낸다', async () => {
+    const { open, sent } = mountWithSpy({ scheduleEnd: null, schoolClosures: [], holidays: [] });
+    await open(2);
+
+    expect(sent('plan_calculated')[0]?.[1]).toMatchObject({ max_streak_days: 0 });
+  });
+
+  it('학사일정 오류 신고 링크를 누르면 클릭 이벤트를 한 번 보내고 신고 화면으로 이동한다', async () => {
+    const { open, container, sent, paths } = mountWithSpy(mayCalendar);
+    await open(2);
+
+    fireEvent.click(container.querySelector(byUxKey(toyVentureGoR202ReportLink))!);
+
+    expect(sent('schedule_report_click')).toHaveLength(1);
+    expect(paths[paths.length - 1]).toBe('/report');
   });
 });
 

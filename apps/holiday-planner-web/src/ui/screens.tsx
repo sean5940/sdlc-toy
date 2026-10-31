@@ -4,7 +4,13 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type React from 'react';
-import { schoolSelectViewEvent } from '../analytics/events';
+import type { PlannerAnalytics } from '../analytics/consentAnalytics';
+import {
+  planCalculatedEvent,
+  scheduleReportClickEvent,
+  schoolSelectViewEvent,
+} from '../analytics/events';
+import type { PlanCalculatedParams } from '../analytics/events';
 import { PlannerOffline } from '../api/plannerApi';
 import { dayKind } from '../core/breakPlanner';
 import type { BreakPlan, DayKind } from '../core/breakPlanner';
@@ -377,12 +383,33 @@ function StripCell(props: { day: StripDay; rangeDays: number }): React.JSX.Eleme
   );
 }
 
+// 신고 화면에서 돌아오면 ResultScreen 이 다시 마운트되므로 보낸 결과 id 를 분석 객체별로 기억한다.
+const loggedResultIds = new WeakMap<PlannerAnalytics, Set<string>>();
+
 export function ResultScreen(): React.JSX.Element | null {
-  const { result, navigator } = usePlanner();
+  const { result, navigator, analytics } = usePlanner();
 
   useEffect(() => {
     if (result === null) navigator.replace('/');
   }, [result, navigator]);
+
+  useEffect(() => {
+    if (result === null) return;
+    let sent = loggedResultIds.get(analytics);
+    if (sent === undefined) {
+      sent = new Set();
+      loggedResultIds.set(analytics, sent);
+    }
+    if (sent.has(result.id)) return;
+    sent.add(result.id);
+    const params: PlanCalculatedParams = {
+      region_code: result.school.officeCode,
+      school_level: result.school.level,
+      leave_days: result.leaveDays,
+      max_streak_days: result.plan?.days ?? 0,
+    };
+    analytics.logEvent(planCalculatedEvent, { ...params });
+  }, [result, analytics]);
 
   if (result === null) return null;
   const { plan, school, leaveDays, calendar } = result;
@@ -432,6 +459,11 @@ export function ResultScreen(): React.JSX.Element | null {
       </p>
       <a
         href="/report"
+        onClick={(event) => {
+          event.preventDefault();
+          analytics.logEvent(scheduleReportClickEvent);
+          navigator.push('/report');
+        }}
         {...uxKey(toyVentureGoR202ReportLink)}
         className="text-sm underline focus-visible:ring-2 focus-visible:ring-ring"
       >
