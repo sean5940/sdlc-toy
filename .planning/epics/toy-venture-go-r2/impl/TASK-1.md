@@ -110,7 +110,7 @@ batch 를 끝낸 워커가 여기에 옮겨 적는다. 비어 있다는 것 자�
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
 | 1 | V1 충족 · unit apps/holiday-planner-web/src/core/validation.test.ts, calendarDate.test.ts (래퍼 `GATE_VERIFY_RESULT=green checks=6 tests_run=249`). V3 충족 · static 래퍼 안 typecheck·lint 오류 0건 (batch 1 범위) | skip: export 시그니처는 그대로이고 스텁 몸통만 채움. 호출자는 acceptance 시험과 후속 task 뿐이라 5절 열거로 갈음 | 미실행: 구현과 시험을 같이 썼고 되돌려 보지 않음 | 테스트: calendarDate.test.ts ← V1 — 케이스 17개 / 경계값 11·단위 변환 2·판정 순서 0·null 빈값 4·화면 동작 0<br>테스트: validation.test.ts ← V1 — 케이스 14개 / 경계값 10·단위 변환 0·판정 순서 1·null 빈값 3·화면 동작 0<br>테스트 이름: 제목 31개 대조, 걸린 것 없음<br>케이스 판단: 시나리오 31개 = 케이스 31개, 모두 V·결함 종류 대응<br>주석 문체: 직역·의인화·자리 0건 |
-| 2 | | | | |
+| 2 | V1 충족 · unit apps/holiday-planner-web/src/core/school.test.ts, plannerCalendar.test.ts (래퍼 `GATE_VERIFY_RESULT=green checks=6`, 첫 회차는 테스트의 미사용 변수 lint 2건으로 red 였고 고쳐 green). V3 충족 · static 래퍼 안 typecheck·lint 오류 0건 | skip: export 시그니처는 그대로이고 스텁 몸통만 채움. 호출자는 acceptance 시험과 후속 task 뿐이라 5절 열거로 갈음 | 미실행: 구현과 시험을 같이 썼고 되돌려 보지 않음 | 테스트: school.test.ts ← V1 — 케이스 7개 / 경계값 0·단위 변환 0·판정 순서 0·null 빈값 6·화면 동작 0 (나머지 1개는 학교급 라벨 변환)<br>테스트: plannerCalendar.test.ts ← V1 — 케이스 7개 / 경계값 1·단위 변환 0·판정 순서 0·null 빈값 6·화면 동작 0<br>테스트 이름: 제목 14개 대조, 걸린 것 없음<br>케이스 판단: 시나리오 14개 = 케이스 14개, 모두 V·결함 종류 대응<br>주석 문체: 직역·의인화·자리 0건 |
 | 3 | | | | |
 
 ## N. Notes
