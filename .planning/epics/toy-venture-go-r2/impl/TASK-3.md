@@ -125,7 +125,7 @@ V4 의 `typecheck`·`lint`·`test` 는 로컬 게이트(래퍼)가 받습니다.
 
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
-| 1 | | | | |
+| 1 | V3 충족 · static ui_lint (globals.css 는 검사 밖, .tsx 변경 없음) · 래퍼 green. 변경: Pretendard woff2 는 받지 않고 시스템 글꼴 스택으로 대체(오케스트레이터 결정) | skip: CSS 만 변경, export 심볼 없음 | 해당 없음: 테스트 대상 판정 없음 | 테스트: 미작성 — 스타일 토큰만 바꾸고 판정 로직이 없다<br>주석 문체: 직역·의인화·자리 0건 |
 | 2 | | | | |
 | 3 | | | | |
 | 4 | | | | |
