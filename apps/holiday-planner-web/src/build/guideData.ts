@@ -1,5 +1,5 @@
-import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
 import { breakHints, closureEntries } from '../core/breakPlanner';
 import { isIsoDate, koreanWeekdayName, todayInSeoul } from '../core/calendarDate';
 import type { IsoDate } from '../core/calendarDate';
@@ -76,13 +76,17 @@ export function createApiGuideDataSource(options: {
   fetchImpl?: typeof fetch;
   concurrency?: number;
   timeoutMs?: number;
+  listTimeoutMs?: number;
   retryDelaysMs?: readonly number[];
 }): GuideDataSource {
+  // 운영 서버는 학교 목록(약 1만 2천 곳) 사이트맵을 만드는 데 15~18초가 걸린다. 목록만 따로 60초를 준다.
+  // 학교마다 조회와 학사일정 요청이 하나씩이라 동시 8개로는 S6 빌드 시간 제한(30분)을 넘어 24개로 돌린다.
   const {
     origin,
     fetchImpl = fetch,
-    concurrency = 8,
+    concurrency = 24,
     timeoutMs = 10000,
+    listTimeoutMs = 60000,
     retryDelaysMs = [1000, 2000, 4000],
   } = options;
 
@@ -101,14 +105,15 @@ export function createApiGuideDataSource(options: {
       const sitemap = await requestWithRetry(
         (signal) => fetchImpl(`${origin}/sitemap-schools.xml`, { signal }),
         (response) => response.text(),
-        { ...retry, allowNotFound: false },
+        { ...retry, timeoutMs: listTimeoutMs, allowNotFound: false },
       );
       if (sitemap === notFound) throw new Error('학교 목록을 받지 못했습니다');
+      // 운영 목록에 공백만 있는 학교 코드가 한 줄 섞여 있어 `/schools/       ` 페이지가 생겼다. 빈 코드는 뺀다.
       const codes = [
         ...new Set(
-          [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) =>
-            decodeURIComponent(m[1]!.slice(m[1]!.lastIndexOf('/') + 1)),
-          ),
+          [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)]
+            .map((m) => decodeURIComponent(m[1]!.slice(m[1]!.lastIndexOf('/') + 1)).trim())
+            .filter((code) => code !== ''),
         ),
       ];
 
@@ -187,6 +192,34 @@ export function createFixtureGuideDataSource(path: string): GuideDataSource {
 
 const guideDataCache = new Map<string, Promise<GuideData>>();
 
+const defaultDiskCachePath = '.next/cache/holiday-guide-data.json';
+
+// API 에서 받은 안내 데이터를 파일에 한 번 적고 같은 기준일·주소면 그 파일을 읽는다.
+// next build 는 페이지 수집과 내보내기를 여러 worker 프로세스로 돌려 메모리 cache 를 나누지 못한다.
+// worker 마다 학교 1만 2천 곳을 다시 받으면 페이지 하나가 60초 제한을 넘는다(2026-10-31 S6 운영 빌드).
+export async function loadApiGuideDataWithDiskCache(
+  source: GuideDataSource,
+  origin: string,
+  builtOn: IsoDate,
+  cachePath: string,
+): Promise<GuideData> {
+  try {
+    const saved = JSON.parse(await readFile(cachePath, 'utf8')) as { origin?: unknown; builtOn?: unknown };
+    if (saved.origin === origin && saved.builtOn === builtOn) {
+      return await createFixtureGuideDataSource(cachePath).load(builtOn);
+    }
+  } catch {
+    // 파일이 없거나 깨졌으면 새로 받는다.
+  }
+  const data = await source.load(builtOn);
+  await mkdir(dirname(cachePath), { recursive: true });
+  // 다른 worker 가 반쯤 쓴 파일을 읽지 않게 임시 파일에 쓴 뒤 이름을 바꾼다.
+  const tmp = `${cachePath}.${process.pid}.tmp`;
+  await writeFile(tmp, JSON.stringify({ origin, builtOn: data.builtOn, schools: data.schools }));
+  await rename(tmp, cachePath);
+  return data;
+}
+
 // 같은 환경 값으로는 한 번만 읽는다. fixture 를 쓰지 않으면 API 갈래이고 기준일은 서울 오늘이다.
 export function loadGuideData(env: NodeJS.ProcessEnv = process.env): Promise<GuideData> {
   const fixture = env.HOLIDAY_PLANNER_FIXTURE;
@@ -197,7 +230,13 @@ export function loadGuideData(env: NodeJS.ProcessEnv = process.env): Promise<Gui
 
   const loading = (async () => {
     if (!fixture) {
-      return createApiGuideDataSource({ origin: buildApiOrigin(env) }).load(todayInSeoul());
+      const origin = buildApiOrigin(env);
+      return loadApiGuideDataWithDiskCache(
+        createApiGuideDataSource({ origin }),
+        origin,
+        todayInSeoul(),
+        resolve(process.cwd(), defaultDiskCachePath),
+      );
     }
     const path = resolve(process.cwd(), fixture);
     const builtOn = today ?? (JSON.parse(await readFile(path, 'utf8')) as { builtOn: string }).builtOn;
