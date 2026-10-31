@@ -132,3 +132,5 @@ batch 를 끝낸 워커가 여기에 옮겨 적는다. 채팅으로만 보고하
 - 측정 방법만 둔 것: V4 의 JS 크기 합과 V5 탐침은 메인이 PR 에 적는다.
 - 무인 모드 가정: 판정 요약 1·2번은 기본값으로 정했다. PR 은 draft 로 간다.
 - stack_references: `~/.ai-config/stacks/nextjs/*.md`, `~/.ai-config/references/ui-quality.md`.
+- 시험 변경이 epic 으로 옮겨 갔다(2026-10-31 메인). 엔지니어가 QA 소유 `e2e/` 를 고쳐 task 검증이 `scope_violation` 으로 막았다. 같은 내용을 QA 몫으로 epic root 에 먼저 올렸다. `consent.spec.ts` 대기 변경과 `smokeLocation.spec.ts` 는 epic 커밋 7dbd02b 에 있다. 단언은 그대로 1건이다. 그래서 이 PR diff 에는 두 파일이 없다. 위 2절 표와 3절 commit 1·3 은 그 커밋을 가리킨다.
+- 로컬 검증의 준비 빌드에 CI 와 같은 `GA4_MEASUREMENT_ID=G-TESTONLY00` 이 빠져 있었다. 그래서 TC-037·040 이 로컬에서만 red 였다. epic 커밋(ultra.config.json `tc_runners` prepare)으로 고쳤다. 그 뒤 이 head 에서 task 검증의 시험 단계가 배정 TC 열 개를 모두 green 으로 셌다(원장 `task_verify_blocked` 의 stage 가 tests 에서 review 로 넘어갔다).
