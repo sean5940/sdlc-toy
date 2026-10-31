@@ -154,7 +154,7 @@ superseded-by: null
 
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
-| 1 | | | | |
+| 1 | V1 부분 충족(TC 001~005·041 의 TC-ID 로 시작하는 테스트 6개, 나머지는 뒤 batch) · static grep. V2 부분 충족(이 batch 6개 TC 가 스텁 위에서 failed, 전부 AssertionError, skipped 0, 로딩 오류 0) · widget test/acceptance. V4 충족(passed 0) · widget 같은 실행. V5 충족 · unit `--exclude '**/acceptance/**'` green(시험 없음, passWithNoTests)·static typecheck·lint 오류 0. V3·V6 은 이 batch 밖 | skip: 신규 시험 파일뿐, src 의 export 를 바꾸지 않음 | 해당 없음: 시험만 작성. 스텁 위 red 확인으로 갈음(6개 모두 AssertionError) | 테스트: test/acceptance/schoolSearch.test.tsx, leaveDays.test.tsx, guideLines.test.ts ← V1·V2·V4 — 케이스 6개 / 경계값 2·단위 변환 0·판정 순서 0·null 빈값 1·화면 동작 3<br>테스트 이름: 제목 6개 대조(TC-toy-venture-go-r2-001 띄어 쓴 학교 이름과 붙여 쓴 학교 이름이 같은 목록을 낸다 / 002 공백을 빼면 한 글자인 검색어로는 요청하지 않는다 / 003 맞는 학교가 없으면 빈 결과 안내가 보인다 / 004 다시 들어오면 고른 학교가 골라져 있다 / 005 0~25 정수가 아닌 연차 일수는 계산하지 않는다 / 041 학교별 안내 페이지 문구를 빌드 없이 만든다), 걸린 것 없음<br>케이스 판단: 시나리오 6개 = 케이스 6개, 모두 V·결함 종류 대응(TC 본문을 그대로 옮긴 인수 테스트)<br>주석 문체: 직역·의인화·자리 0건 |
 | 2 | | | | |
 | 3 | | | | |
 | 4 | | | | |
