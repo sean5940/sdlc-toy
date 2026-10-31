@@ -39,6 +39,8 @@ test('TC-toy-venture-go-r2-037 GA4 요청에 학교 정보와 이메일이 없�
   const { ga4Log } = await prepare(page.context());
 
   await page.goto('/');
+  // 동의 버튼이 없는 화면에서 click 이 시험 시간 초과까지 기다리지 않게 먼저 단언한다
+  await expect(page.locator('[data-sdlc-consent=accept]')).toBeVisible();
   await page.locator('[data-sdlc-consent=accept]').click();
   await searchAndPick(page);
   await calculate(page, 2);
