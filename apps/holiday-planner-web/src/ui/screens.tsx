@@ -509,7 +509,7 @@ export function AlertPanel(): React.JSX.Element {
   const [purchaseNoticeShown, setPurchaseNoticeShown] = useState(false);
   const [problems, setProblems] = useState<SignupProblem[]>([]);
   const [signup, setSignup] = useState<
-    { status: 'idle' | 'sending' | 'done' } | { status: 'error'; offline: boolean; sentEmail: string }
+    { status: 'idle' | 'sending' | 'done' } | { status: 'error'; offline: boolean }
   >({ status: 'idle' });
   const pricingViewSent = useRef(false);
   const emailInput = useRef<HTMLInputElement>(null);
@@ -534,15 +534,15 @@ export function AlertPanel(): React.JSX.Element {
     try {
       await api.preregister(target);
     } catch (error) {
-      setSignup({ status: 'error', offline: error instanceof PlannerOffline, sentEmail: target });
+      setSignup({ status: 'error', offline: error instanceof PlannerOffline });
       return;
     }
     setSignup({ status: 'done' });
     analytics.logEvent(alertSignupSubmitEvent);
   };
 
-  const submit = async (event: React.FormEvent): Promise<void> => {
-    event.preventDefault();
+  const submit = async (event?: React.FormEvent): Promise<void> => {
+    event?.preventDefault();
     if (signup.status === 'sending') return;
     const found = validateSignup({ email, consent });
     setProblems(found);
@@ -635,7 +635,7 @@ export function AlertPanel(): React.JSX.Element {
                 <button
                   type="button"
                   {...uxKey(toyVentureGoR203SignupRetryButton)}
-                  onClick={() => void send(signup.sentEmail)}
+                  onClick={() => void submit()}
                   className={screenButtonClass}
                 >
                   다시 시도

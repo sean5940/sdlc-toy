@@ -241,4 +241,19 @@ describe('AlertPanel 사전 등록 실패', () => {
     expect(m.preregister.mock.calls).toEqual([['parent@example.com'], ['parent@example.com']]);
     expect(m.sent('alert_signup_submit')).toHaveLength(1);
   });
+
+  it('실패한 뒤 동의를 해제하고 다시 시도하면 동의 안내만 보이고 요청은 더 가지 않는다', async () => {
+    const m = mount(async () => {
+      throw new PlannerOffline();
+    });
+    openAndFill(m);
+    m.click(toyVentureGoR203SignupButton);
+    await waitFor(() => expect(m.key(toyVentureGoR203SignupRetryButton)).not.toBeNull());
+    fireEvent.click(m.key(toyVentureGoR203PrivacyCheckbox)!);
+
+    m.click(toyVentureGoR203SignupRetryButton);
+
+    expect(m.key(toyVentureGoR203PrivacyError)).not.toBeNull();
+    expect(m.preregister).toHaveBeenCalledTimes(1);
+  });
 });
