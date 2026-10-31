@@ -2,7 +2,7 @@
 
 // 스텁: 화면은 빈 div 만 그린다.
 import Link from 'next/link';
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import type React from 'react';
 import type { School } from '../core/school';
 import type { ConsentChoice } from '../storage/plannerStore';
@@ -101,8 +101,10 @@ function subscribeNever(): () => void {
 
 function useConsent(): { consent: ConsentChoice | null; mounted: boolean } {
   const { analytics } = usePlanner();
+  // 구독 함수가 렌더마다 바뀌면 React 가 매번 해제·재구독하므로 analytics 가 같으면 같은 함수를 넘긴다.
+  const subscribe = useCallback((listener: () => void) => analytics.subscribe(listener), [analytics]);
   const consent = useSyncExternalStore(
-    (listener) => analytics.subscribe(listener),
+    subscribe,
     () => analytics.consent,
     () => null,
   );
