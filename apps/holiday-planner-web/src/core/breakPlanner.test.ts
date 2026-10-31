@@ -10,7 +10,7 @@ const cal006 = {
 const today = '2027-05-01';
 
 describe('planBreak', () => {
-  it('TC-toy-venture-go-r2-006 연차 2일이면 토요일부터 어린이날까지 5일 연휴를 고른다', () => {
+  it('연차 2일이면 토요일부터 어린이날까지 5일 연휴를 고른다', () => {
     expect(planBreak({ today, ...cal006, leaveDays: 2 })).toEqual({
       start: '2027-05-01',
       end: '2027-05-05',
@@ -19,7 +19,7 @@ describe('planBreak', () => {
     });
   });
 
-  it('TC-toy-venture-go-r2-007 연차 0일이면 연차 없이 쉬는 주말 이틀만 고른다', () => {
+  it('연차 0일이면 연차 없이 쉬는 주말 이틀만 고른다', () => {
     expect(planBreak({ today, ...cal006, leaveDays: 0 })).toEqual({
       start: '2027-05-01',
       end: '2027-05-02',
@@ -28,7 +28,7 @@ describe('planBreak', () => {
     });
   });
 
-  it('TC-toy-venture-go-r2-008 연차 5일이어도 연휴 뒤 수업일은 포함하지 않는다', () => {
+  it('연차 5일이어도 연휴 뒤 수업일은 포함하지 않는다', () => {
     expect(planBreak({ today, ...cal006, leaveDays: 5 })).toEqual({
       start: '2027-05-01',
       end: '2027-05-05',
@@ -38,7 +38,7 @@ describe('planBreak', () => {
     expect(dayKind('2027-05-06', { today, ...cal006 })).toBe('school');
   });
 
-  it('TC-toy-venture-go-r2-010 일정 끝이 연휴 중간이면 그 날까지 잘라 4일을 고른다', () => {
+  it('일정 끝이 연휴 중간이면 그 날까지 잘라 4일을 고른다', () => {
     expect(planBreak({ today, ...cal006, scheduleEnd: '2027-05-04', leaveDays: 2 })).toEqual({
       start: '2027-05-01',
       end: '2027-05-04',
@@ -47,7 +47,7 @@ describe('planBreak', () => {
     });
   });
 
-  it('TC-toy-venture-go-r2-011 일정 끝이 오늘보다 앞서면 null 을 돌려준다', () => {
+  it('일정 끝이 오늘보다 앞서면 null 을 돌려준다', () => {
     expect(planBreak({ today, ...cal006, scheduleEnd: '2027-04-30', leaveDays: 2 })).toBeNull();
   });
 
