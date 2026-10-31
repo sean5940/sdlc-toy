@@ -1,19 +1,12 @@
 {
   "hosting": {
-    "public": "build/web",
+    "public": "apps/holiday-planner-web/out",
     "cleanUrls": true,
+    "trailingSlash": false,
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "rewrites": [
       {
         "source": "/api/**",
-        "run": { "serviceId": "holiday-planner-api", "region": "asia-northeast3" }
-      },
-      {
-        "source": "/schools/**",
-        "run": { "serviceId": "holiday-planner-api", "region": "asia-northeast3" }
-      },
-      {
-        "source": "/sitemap-schools.xml",
         "run": { "serviceId": "holiday-planner-api", "region": "asia-northeast3" }
       }
     ]

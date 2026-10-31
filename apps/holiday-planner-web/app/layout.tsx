@@ -1,11 +1,18 @@
-// 스텁: Pretendard 글꼴과 실제 구현 주입은 후속 task 에서 들어온다.
+import type { Metadata } from 'next';
 import type React from 'react';
+import { AppShell } from '../src/ui/AppShell';
 import './globals.css';
+
+export const metadata: Metadata = {
+  title: '가족 연휴 계산기',
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ko">
-      <body>{children}</body>
+      <body>
+        <AppShell>{children}</AppShell>
+      </body>
     </html>
   );
 }
