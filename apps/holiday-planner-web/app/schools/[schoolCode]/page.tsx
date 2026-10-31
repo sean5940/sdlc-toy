@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { siteUrl } from '../../../src/build/apiOrigin';
 import { guideLines, loadGuideData } from '../../../src/build/guideData';
+import { guideMetadata, guideWebPageJsonLd } from '../../../src/build/seo';
+import { JsonLd } from '../../../src/ui/JsonLd';
 import { SchoolGuideView } from '../../../src/ui/SchoolGuideView';
 
 export const dynamicParams = false;
@@ -23,11 +26,16 @@ async function findEntry(params: PageProps['params']) {
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { entry } = await findEntry(params);
-  return { title: `${entry.school.name} 재량휴업일과 방학 - 가족 연휴 계산기` };
+  const { entry, builtOn } = await findEntry(params);
+  return guideMetadata(entry.school.name, entry.school.schoolCode, builtOn);
 }
 
 export default async function SchoolGuidePage({ params }: PageProps) {
   const { entry, builtOn } = await findEntry(params);
-  return <SchoolGuideView school={entry.school} builtOn={builtOn} lines={guideLines(entry, builtOn)} />;
+  return (
+    <>
+      <JsonLd data={guideWebPageJsonLd(siteUrl(), entry.school, builtOn)} />
+      <SchoolGuideView school={entry.school} builtOn={builtOn} lines={guideLines(entry, builtOn)} />
+    </>
+  );
 }
