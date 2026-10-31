@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import { ogBackground, ogForeground } from '../../src/ui/theme';
 
 export const dynamic = 'force-static';
 
@@ -13,8 +14,8 @@ export async function GET(): Promise<Response> {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: '#0f766e',
-          color: '#ffffff',
+          background: ogBackground,
+          color: ogForeground,
           fontSize: 88,
           fontWeight: 700,
         }}
