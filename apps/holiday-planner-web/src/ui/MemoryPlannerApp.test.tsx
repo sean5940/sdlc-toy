@@ -5,7 +5,9 @@ import type { PlannerApi } from '../api/plannerApi';
 import type { PlannerAnalytics } from '../analytics/consentAnalytics';
 import type { School } from '../core/school';
 import { createMemoryPlannerStore } from '../storage/plannerStore';
+import { AppFrame } from './AppFrame';
 import { MemoryPlannerApp, currentPath } from './MemoryPlannerApp';
+import { PlannerProvider } from './PlannerProvider';
 import { byUxKey } from './uxKeys';
 
 const api: PlannerApi = {
@@ -85,6 +87,42 @@ describe('MemoryPlannerApp 의 공통 머리글과 바닥글', () => {
 
     expect(currentPath()).toBe('/about');
     expect(onNavigate.mock.calls).toEqual([['/about']]);
+  });
+
+  it.each([...screens, { path: '/nowhere', number: '01' }])(
+    '$path 에서 열면 바닥글에 개인정보처리방침과 운영자 정보 링크가 하나씩 보이고 화면 Key 를 달지 않는다',
+    ({ path }) => {
+      const { container } = mount(path);
+
+      const privacy = container.querySelectorAll('footer a[href="/privacy"]');
+      const operator = container.querySelectorAll('footer a[href="/operator"]');
+      expect(privacy).toHaveLength(1);
+      expect(privacy[0].textContent).toBe('개인정보처리방침');
+      expect(privacy[0].hasAttribute('data-ux-key')).toBe(false);
+      expect(operator).toHaveLength(1);
+      expect(operator[0].textContent).toBe('운영자 정보');
+      expect(operator[0].hasAttribute('data-ux-key')).toBe(false);
+    },
+  );
+
+  it('결과 화면 틀을 직접 그리면 바닥글에 개인정보처리방침과 운영자 정보 링크가 하나씩 보이고 서비스 안내 Key 는 그대로다', () => {
+    const { container } = render(
+      <PlannerProvider
+        api={api}
+        store={createMemoryPlannerStore()}
+        analytics={analytics}
+        navigator={{ push: () => {}, replace: () => {} }}
+        today="2027-05-01"
+      >
+        <AppFrame path="/result">
+          <div />
+        </AppFrame>
+      </PlannerProvider>,
+    );
+
+    expect(container.querySelectorAll('footer a[href="/privacy"]')).toHaveLength(1);
+    expect(container.querySelectorAll('footer a[href="/operator"]')).toHaveLength(1);
+    expect(container.querySelector(byUxKey('ux.toy_venture_go_r2.02.service_guide_link'))?.textContent).toBe('서비스 안내');
   });
 
   it('머리글 서비스 이름을 누르면 첫 화면으로 돌아가고 이동 알림을 한 번 받는다', async () => {
