@@ -1,0 +1,33 @@
+{
+  "builtOn": "2027-05-01",
+  "schools": [
+    {
+      "school": {
+        "schoolCode": "7010001",
+        "officeCode": "B10",
+        "officeName": "서울특별시교육청",
+        "name": "예시초등학교",
+        "level": "elementary"
+      },
+      "calendar": {
+        "scheduleEnd": "2027-05-09",
+        "schoolClosures": ["2027-05-03", "2027-05-04"],
+        "holidays": ["2027-05-05"]
+      }
+    },
+    {
+      "school": {
+        "schoolCode": "7010004",
+        "officeCode": "B10",
+        "officeName": "서울특별시교육청",
+        "name": "예시중앙초등학교",
+        "level": "elementary"
+      },
+      "calendar": {
+        "scheduleEnd": "2027-05-09",
+        "schoolClosures": [],
+        "holidays": []
+      }
+    }
+  ]
+}
