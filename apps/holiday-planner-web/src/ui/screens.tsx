@@ -6,12 +6,26 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import type React from 'react';
 import { schoolSelectViewEvent } from '../analytics/events';
 import { PlannerOffline } from '../api/plannerApi';
+import { dayKind } from '../core/breakPlanner';
+import type { BreakPlan, DayKind } from '../core/breakPlanner';
+import { addDays, daysBetween, koreanWeekdayShort, weekdayOf } from '../core/calendarDate';
+import type { IsoDate } from '../core/calendarDate';
 import { schoolLevelLabel } from '../core/school';
 import type { School } from '../core/school';
 import { isSearchableQuery, normalizeSearchQuery, parseLeaveDays } from '../core/validation';
 import type { ConsentChoice } from '../storage/plannerStore';
 import { usePlanner } from './PlannerProvider';
+import type { PlanResult } from './PlannerProvider';
 import {
+  toyVentureGoR202AlertTitle,
+  toyVentureGoR202BreakRange,
+  toyVentureGoR202LeaveDates,
+  toyVentureGoR202LeaveUsed,
+  toyVentureGoR202PricingOpenButton,
+  toyVentureGoR202ReportLink,
+  toyVentureGoR202ResultEmpty,
+  toyVentureGoR202SchoolNotice,
+  toyVentureGoR202UnpublishedNote,
   toyVentureGoR201CalculateButton,
   toyVentureGoR201ConsentAcceptButton,
   toyVentureGoR201LeaveDaysHint,
@@ -302,12 +316,143 @@ function SchoolRow(props: { school: School; isSelected: boolean; onPick: (school
   );
 }
 
-export function ResultScreen(): React.JSX.Element {
-  return <div />;
+// 추천 구간 앞뒤로 하루씩 더 그린다.
+const stripPadDays = 1;
+
+const dayKindLabels: Record<DayKind, string> = {
+  weekend: '주말',
+  holiday: '공휴일',
+  closure: '휴업',
+  school: '수업',
+};
+
+interface StripDay {
+  date: IsoDate;
+  label: string;
+  isRed: boolean;
+  inRange: boolean;
+  isRangeStart: boolean;
+}
+
+function planStrip(result: PlanResult, plan: BreakPlan): StripDay[] {
+  const input = {
+    today: result.today,
+    scheduleEnd: result.calendar.scheduleEnd,
+    holidays: result.calendar.holidays,
+    schoolClosures: result.calendar.schoolClosures,
+  };
+  const first = addDays(plan.start, -stripPadDays);
+  const length = daysBetween(first, plan.end) + stripPadDays + 1;
+  const days: StripDay[] = [];
+  for (let i = 0; i < length; i += 1) {
+    const date = addDays(first, i);
+    const kind = dayKind(date, input);
+    days.push({
+      date,
+      label: plan.leaveDates.includes(date) ? '연차' : dayKindLabels[kind],
+      isRed: weekdayOf(date) === 0 || kind === 'holiday',
+      inRange: date >= plan.start && date <= plan.end,
+      isRangeStart: date === plan.start,
+    });
+  }
+  return days;
+}
+
+function StripCell(props: { day: StripDay; rangeDays: number }): React.JSX.Element {
+  const { day, rangeDays } = props;
+  return (
+    <li data-date={day.date} className="relative flex w-12 shrink-0 flex-col items-center gap-0.5 pb-7 text-sm">
+      <span className="text-muted-foreground">{koreanWeekdayShort(day.date)}</span>
+      <span className={day.isRed ? 'text-lg font-bold text-destructive' : 'text-lg font-bold'}>
+        {String(Number(day.date.slice(8)))}
+      </span>
+      <span className="text-xs">{day.label}</span>
+      <span className={day.inRange ? 'h-1.5 w-full bg-primary' : 'h-1.5 w-full'} aria-hidden="true" />
+      {day.isRangeStart ? (
+        <span className="absolute bottom-0 left-0 whitespace-nowrap bg-primary px-1 text-xs font-bold text-primary-foreground">
+          함께 쉬는 {rangeDays}일
+        </span>
+      ) : null}
+    </li>
+  );
+}
+
+export function ResultScreen(): React.JSX.Element | null {
+  const { result, navigator } = usePlanner();
+
+  useEffect(() => {
+    if (result === null) navigator.replace('/');
+  }, [result, navigator]);
+
+  if (result === null) return null;
+  const { plan, school, leaveDays, calendar } = result;
+  return (
+    <div className="mx-auto flex min-w-0 max-w-2xl flex-col gap-4">
+      <p className="text-sm text-muted-foreground">
+        {school.name}, 연차 {leaveDays}일 기준
+      </p>
+      <h1 className="text-2xl font-bold">함께 쉬는 가장 긴 연휴</h1>
+      {plan === null ? (
+        <p {...uxKey(toyVentureGoR202ResultEmpty)} className="font-bold">
+          이 학교의 다음 학사일정이 아직 공개되지 않았어요
+        </p>
+      ) : (
+        <>
+          <p {...uxKey(toyVentureGoR202BreakRange)} className="text-xl font-bold">
+            {`${plan.start} ~ ${plan.end}, ${plan.days}일`}
+          </p>
+          <div
+            role="region"
+            aria-label="연휴 날짜 칸"
+            tabIndex={0}
+            className="min-w-0 max-w-full overflow-x-auto focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ol className="flex w-max gap-1">
+              {planStrip(result, plan).map((day) => (
+                <StripCell key={day.date} day={day} rangeDays={plan.days} />
+              ))}
+            </ol>
+          </div>
+          <p>
+            <span className="font-bold">연차 쓸 날</span>{' '}
+            <span {...uxKey(toyVentureGoR202LeaveDates)}>
+              {plan.leaveDates.length === 0 ? '연차 없이 쉬는 구간이에요' : plan.leaveDates.join(', ')}
+            </span>
+          </p>
+          <p {...uxKey(toyVentureGoR202LeaveUsed)}>연차 {plan.leaveDates.length}일 사용</p>
+          {calendar.scheduleEnd !== null ? (
+            <p {...uxKey(toyVentureGoR202UnpublishedNote)} className="text-sm text-muted-foreground">
+              {addDays(calendar.scheduleEnd, 1)} 이후 학사일정 미공개
+            </p>
+          ) : null}
+        </>
+      )}
+      <p {...uxKey(toyVentureGoR202SchoolNotice)} className="text-sm">
+        학교 공지로 날짜를 확인하세요
+      </p>
+      <a
+        href="/report"
+        {...uxKey(toyVentureGoR202ReportLink)}
+        className="text-sm underline focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        학사일정 오류 신고
+      </a>
+      <AlertPanel />
+    </div>
+  );
 }
 
 export function AlertPanel(): React.JSX.Element {
-  return <div />;
+  return (
+    <section className="flex flex-wrap items-center gap-3 rounded-md border border-border bg-card p-4 text-card-foreground">
+      <h2 {...uxKey(toyVentureGoR202AlertTitle)} className="flex-1 font-bold">
+        학사일정이 바뀌면 알려 드려요
+      </h2>
+      <button type="button" {...uxKey(toyVentureGoR202PricingOpenButton)} className={screenButtonClass}>
+        가격 보기
+      </button>
+    </section>
+  );
 }
 
 export function ReportScreen(): React.JSX.Element {
