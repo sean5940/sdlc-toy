@@ -19,6 +19,10 @@ import {
   toyVentureGoR204ServiceName,
   toyVentureGoR205ServiceGuideLink,
   toyVentureGoR205ServiceName,
+  toyVentureGoR205ConsentChangeButton,
+  toyVentureGoR205ConsentStatus,
+  toyVentureGoR205SchoolNotice,
+  toyVentureGoR205ServiceIntro,
   toyVentureGoR206ServiceGuideLink,
   toyVentureGoR206ServiceName,
   uxKey,
@@ -40,8 +44,49 @@ export function ReportScreen(): React.JSX.Element {
   return <div />;
 }
 
+const consentStatusLabels: Record<ConsentChoice, string> = {
+  granted: '동의',
+  denied: '거절',
+};
+
 export function AboutScreen(): React.JSX.Element {
-  return <div />;
+  const { analytics } = usePlanner();
+  const { consent, mounted } = useConsent();
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-6">
+      <h1 className="text-2xl font-bold">서비스 안내</h1>
+      <p {...uxKey(toyVentureGoR205ServiceIntro)}>
+        아이 학교의 휴업일·방학과 공휴일을 합쳐, 연차를 어디에 붙이면 가족이 함께 가장 길게 쉬는지 찾아 드려요.
+      </p>
+      <section {...uxKey(toyVentureGoR205SchoolNotice)} className="flex flex-col gap-1">
+        <h2 className="text-lg font-bold">학교 공지로 날짜를 확인하세요</h2>
+        <p className="text-sm text-muted-foreground">학사일정은 학교가 바꿀 수 있어요.</p>
+      </section>
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-bold">분석 쿠키</h2>
+        <p className="text-sm">
+          <span className="text-muted-foreground">지금 선택</span>{' '}
+          {mounted ? (
+            <span {...uxKey(toyVentureGoR205ConsentStatus)} className="font-bold">
+              {consent === null ? '아직 고르지 않았어요' : consentStatusLabels[consent]}
+            </span>
+          ) : null}
+        </p>
+        {mounted && consent !== null ? (
+          <div>
+            <button
+              type="button"
+              {...uxKey(toyVentureGoR205ConsentChangeButton)}
+              className={consentButtonClass}
+              onClick={() => analytics.setConsent(consent === 'granted' ? 'denied' : 'granted')}
+            >
+              {consent === 'granted' ? '거절로 바꾸기' : '동의로 바꾸기'}
+            </button>
+          </div>
+        ) : null}
+      </section>
+    </div>
+  );
 }
 
 export function GuideCalculator(props: { school: School }): React.JSX.Element {
