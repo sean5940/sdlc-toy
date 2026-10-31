@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GuideData, GuideSchool } from './guideData';
 import {
+  aboutFaqJsonLd,
   aboutPageJsonLd,
   guideMetadata,
   guideWebPageJsonLd,
@@ -26,12 +27,21 @@ function guide(schools: GuideSchool[]): GuideData {
 }
 
 describe('JSON-LD', () => {
-  it('홈은 WebApplication, 서비스 안내는 AboutPage 이고 FAQPage 는 어디에도 없다', () => {
+  it('홈은 WebApplication, 서비스 안내는 AboutPage 다', () => {
     const home = webApplicationJsonLd(base) as Record<string, unknown>;
     const about = aboutPageJsonLd(base) as Record<string, unknown>;
 
     expect([home['@type'], about['@type']]).toEqual(['WebApplication', 'AboutPage']);
-    expect(serializeJsonLd(home) + serializeJsonLd(about)).not.toContain('FAQPage');
+  });
+
+  it('서비스 안내 FAQPage 는 화면에 보이는 두 문장을 답으로 쓴다', () => {
+    const faq = aboutFaqJsonLd(base) as { '@type': string; url: string; mainEntity: { acceptedAnswer: { text: string } }[] };
+
+    expect([faq['@type'], faq.url]).toEqual(['FAQPage', 'https://example.test/about']);
+    expect(faq.mainEntity.map((q) => q.acceptedAnswer.text)).toEqual([
+      '아이 학교의 휴업일·방학과 공휴일을 합쳐, 연차를 어디에 붙이면 가족이 함께 가장 길게 쉬는지 찾아 드려요.',
+      '학사일정은 학교가 바꿀 수 있어요. 학교 공지로 날짜를 확인하세요.',
+    ]);
   });
 
   it('안내 페이지는 WebPage 이고 dateModified 가 넘겨 준 빌드 날이다', () => {

@@ -57,6 +57,33 @@ export function webApplicationJsonLd(base: URL): object {
   };
 }
 
+// 서비스 안내 화면에 보이는 문장만 질문-답으로 옮긴다. 검색 엔진은 FAQ 답이 화면에 보이기를 요구한다.
+// S6 SEO 정적 검사가 FAQPage 를 한 페이지 이상 요구해 운영 배포가 막혔다(2026-10-31).
+export const aboutFaq: readonly { question: string; answer: string }[] = [
+  {
+    question: `${serviceName}는 무엇을 찾아 주나요?`,
+    answer: '아이 학교의 휴업일·방학과 공휴일을 합쳐, 연차를 어디에 붙이면 가족이 함께 가장 길게 쉬는지 찾아 드려요.',
+  },
+  {
+    question: '계산에 쓴 학사일정 날짜는 확정인가요?',
+    answer: '학사일정은 학교가 바꿀 수 있어요. 학교 공지로 날짜를 확인하세요.',
+  },
+];
+
+export function aboutFaqJsonLd(base: URL): object {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    url: absoluteUrl(base, '/about'),
+    inLanguage: 'ko',
+    mainEntity: aboutFaq.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: { '@type': 'Answer', text: item.answer },
+    })),
+  };
+}
+
 export function aboutPageJsonLd(base: URL): object {
   return {
     '@context': 'https://schema.org',
