@@ -1,0 +1,107 @@
+# ADR-0005 7절의 CIC 다섯(CIC-0006~0010)으로 휴일 플래너 웹 앱(apps/holiday-planner-web)을 돌린다.
+# CIC-0006·0007·0008 은 필수 체크이고 명령이 ultra.config.json 의 gates 와 글자 그대로 같아야 한다.
+# CIC-0009·0010 은 인수 테스트라 비필수 체크다. 브랜치 보호의 필수 체크에 넣지 않는다.
+# 필수 job 에 paths 필터를 걸지 않는다. 걸면 앱을 건드리지 않는 PR 에서 필수 체크가 나오지 않는다.
+name: holiday-planner-web
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web_typecheck:
+    name: CIC-0006 web typecheck
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/holiday-planner-web/package-lock.json
+      - run: npm --prefix apps/holiday-planner-web ci
+      - run: npm --prefix apps/holiday-planner-web run typecheck
+
+  web_lint:
+    name: CIC-0007 web lint
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/holiday-planner-web/package-lock.json
+      - run: npm --prefix apps/holiday-planner-web ci
+      - run: npm --prefix apps/holiday-planner-web run lint
+
+  web_test:
+    name: CIC-0008 web test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/holiday-planner-web/package-lock.json
+      - run: npm --prefix apps/holiday-planner-web ci
+      - run: npm --prefix apps/holiday-planner-web run test -- --exclude '**/acceptance/**'
+
+  web_acceptance:
+    name: CIC-0009 web acceptance
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/holiday-planner-web/package-lock.json
+      - run: npm --prefix apps/holiday-planner-web ci
+      - run: npm --prefix apps/holiday-planner-web run test -- test/acceptance --reporter=default --reporter=json --outputFile.json=test-results/ultra-acceptance-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ultra-acceptance-report
+          path: apps/holiday-planner-web/test-results/ultra-acceptance-report.json
+          # 인수 테스트가 아직 없어 리포트가 없을 때도 job 을 실패시키지 않는다.
+          if-no-files-found: warn
+
+  web_e2e_acceptance:
+    name: CIC-0010 web e2e acceptance
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      # 테스트 계획 1절의 가짜 측정 ID 다. 실제 값이 아니다.
+      GA4_MEASUREMENT_ID: G-TESTONLY00
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/holiday-planner-web/package-lock.json
+      - run: npm --prefix apps/holiday-planner-web ci
+      - run: npm --prefix apps/holiday-planner-web exec -- playwright install --with-deps chromium
+      - run: HOLIDAY_PLANNER_FIXTURE=e2e/acceptance/fixtures/guide-data.json HOLIDAY_PLANNER_TODAY=2027-05-01 npm --prefix apps/holiday-planner-web run build && PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/ultra-acceptance-e2e-report.json npm --prefix apps/holiday-planner-web run test:e2e -- --reporter=list,json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ultra-acceptance-e2e-report
+          path: apps/holiday-planner-web/test-results/ultra-acceptance-e2e-report.json
+          if-no-files-found: warn

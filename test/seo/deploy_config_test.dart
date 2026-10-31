@@ -14,21 +14,17 @@ void main() {
       .readAsStringSync();
 
   group('firebase.json', () {
-    test('build/web 을 깔끔한 주소로 서비스한다', () {
-      expect(hosting['public'], 'build/web');
+    test('웹 앱 정적 내보내기를 끝 빗금 없는 깔끔한 주소로 서비스한다', () {
+      expect(hosting['public'], 'apps/holiday-planner-web/out');
       expect(hosting['cleanUrls'], isTrue);
+      expect(hosting['trailingSlash'], isFalse);
     });
 
-    test('API 와 학교 페이지와 학교 사이트맵 세 주소만 Cloud Run 으로 보낸다', () {
+    test('API 주소 하나만 Cloud Run 으로 보낸다', () {
       final rewrites = (hosting['rewrites']! as List)
           .cast<Map<String, Object?>>();
 
-      expect(rewrites.map((r) => r['source']).toSet(), {
-        '/api/**',
-        '/schools/**',
-        '/sitemap-schools.xml',
-      });
-      expect(rewrites, hasLength(3));
+      expect(rewrites.map((r) => r['source']).toList(), ['/api/**']);
       for (final r in rewrites) {
         expect(r['run'], {
           'serviceId': 'holiday-planner-api',
