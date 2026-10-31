@@ -1,14 +1,23 @@
-// 스텁: 몸통은 타입 기본값만 돌려준다.
 import type { IsoDate } from '../core/calendarDate';
+import { calendarFromJson } from '../core/plannerCalendar';
 import type { PlannerCalendar } from '../core/plannerCalendar';
+import { schoolFromJson } from '../core/school';
 import type { School } from '../core/school';
 
 export abstract class PlannerApiError extends Error {}
 
+// 화면 문구 '연결이 끊겼어요'
 export class PlannerOffline extends PlannerApiError {}
 
+// 화면 문구 '잠시 후 다시 시도해 주세요'. status 는 2xx 가 아닌 응답의 상태 코드다.
+// 시간 초과와 2xx 응답의 본문을 읽지 못한 경우는 null 이다.
 export class PlannerServerError extends PlannerApiError {
-  readonly status: number | null = null;
+  readonly status: number | null;
+
+  constructor(status: number | null = null) {
+    super(status === null ? 'planner server error' : `planner server error ${status}`);
+    this.status = status;
+  }
 }
 
 export type ReportReason = 'wrong_schedule' | 'not_fit' | 'other';
@@ -21,17 +30,112 @@ export interface PlannerApi {
   submitReport(reason: ReportReason): Promise<void>;
 }
 
+const defaultTimeoutMs = 10000;
+
+function defaultIsOnline(): boolean {
+  return typeof navigator === 'undefined' || navigator.onLine !== false;
+}
+
+// 연결 상태를 알 수 없으면(isOnline 이 던지면) 연결된 것으로 보고 요청 결과로 가른다.
+function safeIsOnline(isOnline: () => boolean): boolean {
+  try {
+    return isOnline();
+  } catch {
+    return true;
+  }
+}
+
+// 서버 응답 꼴은 {"schools": [...]} 이다. 맨 배열도 받는다.
+function schoolsFromJson(json: unknown): School[] {
+  const list =
+    typeof json === 'object' && json !== null && !Array.isArray(json)
+      ? (json as Record<string, unknown>).schools
+      : json;
+  if (!Array.isArray(list)) throw new Error('학교 목록 JSON 이 배열이 아닙니다');
+  return list.map(schoolFromJson);
+}
+
+// 서버 응답 꼴은 {"school": {...}} 이다. 학교 객체만 온 것도 받는다.
+function lookupFromJson(json: unknown): School {
+  if (typeof json === 'object' && json !== null && 'school' in json) {
+    return schoolFromJson((json as Record<string, unknown>).school);
+  }
+  return schoolFromJson(json);
+}
+
 export function createHttpPlannerApi(options?: {
   baseUrl?: string;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
   isOnline?: () => boolean;
 }): PlannerApi {
+  const baseUrl = options?.baseUrl ?? '';
+  const fetchImpl: typeof fetch = options?.fetchImpl ?? ((input, init) => fetch(input, init));
+  const timeoutMs = options?.timeoutMs ?? defaultTimeoutMs;
+  const isOnline = options?.isOnline ?? defaultIsOnline;
+
+  // read 가 던지면 본문을 읽지 못한 것으로 본다. 404 처럼 상태 코드로 값을 정하는 경로는 onStatus 가 맡는다.
+  async function post<T>(
+    path: string,
+    body: unknown,
+    read: (response: Response) => Promise<T>,
+    onStatus?: (status: number) => { value: T } | undefined,
+  ): Promise<T> {
+    if (!safeIsOnline(isOnline)) throw new PlannerOffline();
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        reject(new PlannerServerError(null));
+      }, timeoutMs);
+    });
+    const request = (async () => {
+      let response: Response;
+      try {
+        response = await fetchImpl(`${baseUrl}${path}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+          signal: controller.signal,
+        });
+      } catch {
+        throw controller.signal.aborted ? new PlannerServerError(null) : new PlannerOffline();
+      }
+      const handled = onStatus?.(response.status);
+      if (handled) return handled.value;
+      if (!response.ok) throw new PlannerServerError(response.status);
+      try {
+        return await read(response);
+      } catch {
+        throw new PlannerServerError(null);
+      }
+    })();
+    try {
+      return await Promise.race([request, timeout]);
+    } catch (e) {
+      if (e instanceof PlannerApiError) throw e;
+      throw new PlannerServerError(null);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  const ignoreBody = async () => {};
+
   return {
-    searchSchools: async () => [],
-    lookupSchool: async () => null,
-    fetchCalendar: async () => ({ scheduleEnd: null, schoolClosures: [], holidays: [] }),
-    preregister: async () => {},
-    submitReport: async () => {},
+    searchSchools: (normalizedQuery) =>
+      post('/api/schools/search', { query: normalizedQuery }, async (r) => schoolsFromJson(await r.json())),
+    lookupSchool: (schoolCode) =>
+      post<School | null>(
+        '/api/schools/lookup',
+        { schoolCode },
+        async (r) => lookupFromJson(await r.json()),
+        (status) => (status === 404 ? { value: null } : undefined),
+      ),
+    fetchCalendar: (school, from) =>
+      post('/api/calendar', { school, from }, async (r) => calendarFromJson(await r.json())),
+    preregister: (email) => post('/api/preregistrations', { email, consent: true }, ignoreBody),
+    submitReport: (reason) => post('/api/reports', { reason }, ignoreBody),
   };
 }
