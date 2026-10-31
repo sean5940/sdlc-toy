@@ -1,13 +1,60 @@
-import { resolve } from 'node:path';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { SchoolLevel } from '../core/school';
-import { createApiGuideDataSource, guideLines, loadGuideData } from './guideData';
+import {
+  createApiGuideDataSource,
+  createFixtureGuideDataSource,
+  guideLines,
+  loadApiGuideDataWithDiskCache,
+  loadGuideData,
+} from './guideData';
+import type { GuideDataSource } from './guideData';
 
 const fixture = resolve(__dirname, '../../e2e/acceptance/fixtures/guide-data.json');
 
 function env(values: Record<string, string>): NodeJS.ProcessEnv {
   return values as NodeJS.ProcessEnv;
 }
+
+describe('loadApiGuideDataWithDiskCache', () => {
+  function countingSource(): GuideDataSource & { calls: number } {
+    const inner = createFixtureGuideDataSource(fixture);
+    const source = {
+      calls: 0,
+      load: async (builtOn: string) => {
+        source.calls += 1;
+        return inner.load(builtOn as never);
+      },
+    };
+    return source;
+  }
+
+  it('같은 주소·기준일이면 두 번째 프로세스는 서버에 묻지 않고 파일을 읽는다', async () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'guide-cache-')), 'nested', 'guide.json');
+    const first = countingSource();
+    const second = countingSource();
+
+    const a = await loadApiGuideDataWithDiskCache(first, 'https://api.test.local', '2027-05-01', path);
+    const b = await loadApiGuideDataWithDiskCache(second, 'https://api.test.local', '2027-05-01', path);
+
+    expect([first.calls, second.calls]).toEqual([1, 0]);
+    expect(b).toEqual(a);
+  });
+
+  it('기준일이나 주소가 다르면 다시 받는다', async () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'guide-cache-')), 'guide.json');
+    await loadApiGuideDataWithDiskCache(countingSource(), 'https://api.test.local', '2027-05-01', path);
+    const otherDay = countingSource();
+    const otherOrigin = countingSource();
+
+    await loadApiGuideDataWithDiskCache(otherDay, 'https://api.test.local', '2027-05-02', path);
+    await loadApiGuideDataWithDiskCache(otherOrigin, 'https://other.test.local', '2027-05-02', path);
+
+    expect([otherDay.calls, otherOrigin.calls]).toEqual([1, 1]);
+  });
+});
 
 describe('loadGuideData fixture 갈래', () => {
   it('fixture 파일을 읽으면 학교 두 곳의 코드가 순서대로 나온다', async () => {
@@ -91,6 +138,15 @@ function codesOf(count: number): string[] {
 }
 
 describe('createApiGuideDataSource', () => {
+  it('공백만 있는 학교 코드는 조회하지 않고 뺀다', async () => {
+    const { fetchImpl, calls } = fakeFetch(['7000001', '%20%20%20']);
+
+    const data = await createApiGuideDataSource({ origin: 'https://api.test.local', fetchImpl, retryDelaysMs: retryNow }).load(builtOn);
+
+    expect(data.schools.map((s) => s.school.schoolCode)).toEqual(['7000001']);
+    expect(calls.filter((p) => p === '/api/schools/lookup')).toHaveLength(1);
+  });
+
   it('중학교와 고등학교는 빼고 초등학교만 순서대로 남긴다', async () => {
     const { fetchImpl } = fakeFetch(['7000001', '7000002', '7000003'], {
       levels: { '7000002': 'middle', '7000003': 'high' },
