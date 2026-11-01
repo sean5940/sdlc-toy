@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sdlc_toy/holiday_planner/core/break_planner.dart';
 import 'package:sdlc_toy/holiday_planner/core/planner_calendar.dart';
 import 'package:sdlc_toy/holiday_planner/ui/ux_keys.dart';
 
@@ -44,6 +45,21 @@ void main() {
     expect(rig.api.calendarCalls.length, callsBefore);
     final overrides = await rig.store.loadOverrides('7010001');
     expect(overrides.added, {d(5, 6), d(5, 7)});
+
+    // 7일 넘는 구간의 띠는 칸을 숨기지 않고 두 줄(열네 칸)로 쌓는다.
+    expect(find.text('함께 쉬는 9일'), findsOneWidget);
+    final plan = planBreak(
+      today: today,
+      scheduleEnd: cal006.scheduleEnd,
+      holidays: cal006.holidays,
+      schoolClosures: {...cal006.schoolClosures, d(5, 6), d(5, 7)},
+      leaveDays: 4,
+    );
+    expect(plan, isNotNull, reason: '보정 뒤 자료에서는 추천 구간이 나와야 한다');
+    expect(stripDates(plan!, d(5, 9)), [
+      for (var day = 1; day <= 9; day++) d(5, day),
+      for (var i = 0; i < 5; i++) null,
+    ]);
 
     await tester.pumpWidget(const SizedBox());
     await openResult(tester, Rig(store: rig.store), 4);

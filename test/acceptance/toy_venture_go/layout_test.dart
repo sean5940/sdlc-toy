@@ -67,5 +67,28 @@ void main() {
       reason: '신고 대화 상자 상태에 도달해야 한다',
     );
     expect(tester.takeException(), isNull);
+
+    // (마) 휴업일 05-06·05-07 을 더해 날짜 칸 띠가 두 줄(9일 구간)이 된 결과 화면
+    await tester.pumpWidget(const SizedBox());
+    final stripRig = Rig();
+    await stripRig.store.saveSchool(school);
+    await pumpApp(tester, stripRig);
+    await enterKey(tester, toyVentureGo01LeaveDaysInput, '4');
+    await tapVisible(tester, toyVentureGo01CalculateButton);
+    for (final iso in ['2027-05-06', '2027-05-07']) {
+      expect(find.text(iso), findsOneWidget, reason: "'$iso' 보정 줄이 있어야 한다");
+      final addButton = keyInRowOf(iso, toyVentureGo02ClosureAddButton);
+      expect(addButton, findsOneWidget, reason: "'$iso' 줄에 더하기 버튼이 있어야 한다");
+      await tester.ensureVisible(addButton);
+      await tester.pumpAndSettle();
+      await tester.tap(addButton);
+      await tester.pumpAndSettle();
+    }
+    expect(
+      textOf(tester, toyVentureGo02BreakRange),
+      '2027-05-01 ~ 2027-05-09, 9일',
+      reason: '9일 구간 상태에 도달해야 한다',
+    );
+    expect(tester.takeException(), isNull);
   });
 }
