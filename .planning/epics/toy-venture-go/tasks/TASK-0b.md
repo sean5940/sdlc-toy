@@ -4,7 +4,7 @@ doc-type: task
 template-version: task/v1.0
 created: 2026-10-28
 last-reviewed: 2026-10-28
-status: todo
+status: done
 epic-key: toy-venture-go
 task-id: TASK-0b
 deps: [TASK-0a, TASK-0d]

@@ -1,9 +1,9 @@
 ---
 doc-type: product-ref
 product-project: sdlc-toy
-product-commit: 85832468fbefcfcc04ed7b52febd6c3e616a3695
-approval: INDEX-toy-venture-go@e43133b0e8de27ed42c4740528124b21d9d50655
-approved-at: 2026-10-28T08:28:19+09:00
+product-commit: f0eedc9c55e64f57fea5149f779a096c5590720a
+approval: INDEX-toy-venture-go@11510213a55c231e7d8dc5011592c69dc8fb70f8
+approved-at: 2026-11-01T09:31:10+09:00
 ---
 
 # toy-venture-go Product 참조

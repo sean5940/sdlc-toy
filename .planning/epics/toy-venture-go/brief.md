@@ -2,15 +2,15 @@
 ---
 doc-type: design-doc
 template-version: design-doc/v1.0
-created: 2026-10-28
-last-reviewed: 2026-10-28
+created: 2026-11-01
+last-reviewed: 2026-11-01
 status: active
 project: sdlc-toy
 stack: null
 epic-key: toy-venture-go
 input-docs:
   - epics/toy-venture-go/approvals/2P-toy-venture-go-01@7ac7a62c6efc20dae99538c9aff7d530876efeab.md
-  - epics/toy-venture-go/approvals/DESIGN-toy-venture-go@ff1c895f7037499fac2a78cc65c6e512c73d00a7.md
+  - epics/toy-venture-go/approvals/DESIGN-toy-venture-go@3fce1d2c03a76795e6a58e0e3797b02d49a4d0cb.md
   - epics/toy-venture-go/approvals/PRD-toy-venture-go@917590196e927017a64619c483b035b07ba3b2f7.md
 related: []
 supersedes: null
@@ -27,7 +27,7 @@ S4a 를 기동한 tick 이 승인된 S1·S2·S3 의 승인 기록과 대상 파�
 |---|---|---|---|
 | S1 | 2P-toy-venture-go-01 | 7ac7a62c6efc20dae99538c9aff7d530876efeab | epics/toy-venture-go/approvals/2P-toy-venture-go-01@7ac7a62c6efc20dae99538c9aff7d530876efeab.md |
 | S2 | PRD-toy-venture-go | 917590196e927017a64619c483b035b07ba3b2f7 | epics/toy-venture-go/approvals/PRD-toy-venture-go@917590196e927017a64619c483b035b07ba3b2f7.md |
-| S3 | DESIGN-toy-venture-go | ff1c895f7037499fac2a78cc65c6e512c73d00a7 | epics/toy-venture-go/approvals/DESIGN-toy-venture-go@ff1c895f7037499fac2a78cc65c6e512c73d00a7.md |
+| S3 | DESIGN-toy-venture-go | 3fce1d2c03a76795e6a58e0e3797b02d49a4d0cb | epics/toy-venture-go/approvals/DESIGN-toy-venture-go@3fce1d2c03a76795e6a58e0e3797b02d49a4d0cb.md |
 
 ## 2. S1 대상 파일
 
@@ -46,48 +46,51 @@ S4a 를 기동한 tick 이 승인된 S1·S2·S3 의 승인 기록과 대상 파�
 
 | Product 경로 | blob |
 |---|---|
-| decisions/adr/0004-holiday-planner-architecture.md | 62b22a4bd7c996ee9883cc04b6945061032ba586 |
+| DESIGN.md | d9c23c409ff6bbffef67a7d91ce7a3cce7c5faf9 |
+| decisions/adr/0004-holiday-planner-architecture.md | 6dc17095831335d5fef94549ef10aee505912acc |
 | decisions/uxdr/0002-calculator-screens.md | d8f89990b74f70f107da0d661d11dab6aab798a0 |
+| decisions/uxdr/0004-result-date-strip.md | f002c81be532a62476112149d1977812d976049d |
 | epics/toy-venture-go/analytics-spec.md | e2d7b0bdda8ee783e3fcd3c95add83fa2b813685 |
-| epics/toy-venture-go/release.json | 0e2440d82b2569c2a4595dce65ea97de11034e61 |
-| epics/toy-venture-go/test-plan.md | f082c86f3c21c6b88cb0bd9dd6e477b3f3f29373 |
+| epics/toy-venture-go/criteria.json | e3ab8eff7415d8f758ba232a1660d8dfb4670708 |
+| epics/toy-venture-go/release.json | 249183aecdcc57e886be56bda22050b345ec266c |
+| epics/toy-venture-go/test-plan.md | 1bd137856a85458396db399dc560514957ddea43 |
 | epics/toy-venture-go/ux/analysis.md | 06431b86125c9996baefbadda2a56d859d745a87 |
 | epics/toy-venture-go/ux/flows.json | 22443bb11032f5b848cddeae0f5c2b0aa4434db5 |
-| epics/toy-venture-go/ux/keys.md | f1a1df8ff2cc0533169fee96c2d91f6bbfcf3061 |
-| epics/toy-venture-go/ux/screens/UX-toy-venture-go-01.default.png | 06e0192ec29a9c47a96711c513f50c9fe56260bf |
-| epics/toy-venture-go/ux/screens/UX-toy-venture-go-01.empty.png | 138475be469d8d450e95fba65128b6ea4629b7fa |
-| epics/toy-venture-go/ux/screens/UX-toy-venture-go-01.error.png | 02a02adf2a9f4eab02a6449d2ef149e3cf0ef842 |
-| epics/toy-venture-go/ux/screens/UX-toy-venture-go-01.loading.png | aba27f920bef070be4d6e09af8082b51f10f161d |
-| epics/toy-venture-go/ux/screens/UX-toy-venture-go-01.md | ca6a8f3883bfad8c7c3ee453284e366ffb171198 |
-| epics/toy-venture-go/ux/screens/UX-toy-venture-go-01.offline.png | 14549866a9eb3eb544f76971c2c7ac0c5bfc3d83 |
-| epics/toy-venture-go/ux/screens/UX-toy-venture-go-02.default.png | 2d006986155218d61f67112ce42678fb491a45ac |
-| epics/toy-venture-go/ux/screens/UX-toy-venture-go-02.empty.png | d88114f9f5a416cf7e00028ba70cba7289b2da22 |
-| epics/toy-venture-go/ux/screens/UX-toy-venture-go-02.md | fe8926376c383b7fc0e8104c46ec2599ae3c9f47 |
-| epics/toy-venture-go/ux/screens/UX-toy-venture-go-03.default.png | b2f26bf9e42cac868c32680aaa8fcdd9b811b761 |
-| epics/toy-venture-go/ux/screens/UX-toy-venture-go-03.error.png | 5a6b8f9dbe832a55dc7574bbde07fe4b873e2331 |
-| epics/toy-venture-go/ux/screens/UX-toy-venture-go-03.loading.png | 3448800cb2b1e2cc55936ace47ff62a2d57defd9 |
-| epics/toy-venture-go/ux/screens/UX-toy-venture-go-03.md | 52e7408eff5bfc29473f8f0875cef59979fbb498 |
-| epics/toy-venture-go/ux/screens/UX-toy-venture-go-03.offline.png | 16247847af337694f453317ce2014892d6571e1f |
-| epics/toy-venture-go/ux/screens/UX-toy-venture-go-04.default.png | a2cacc62cfc660b482f9c3d6ede33fe6a6e843dc |
-| epics/toy-venture-go/ux/screens/UX-toy-venture-go-04.md | f776558c00e50564a198e5263c18e7204a81c05c |
-| epics/toy-venture-go/ux/screens/UX-toy-venture-go-05.default.png | feb10be2542e05bb901e83075b50185b79b47616 |
-| epics/toy-venture-go/ux/screens/UX-toy-venture-go-05.empty.png | e3120954fcc397db01c852675c46b03b74071b74 |
-| epics/toy-venture-go/ux/screens/UX-toy-venture-go-05.md | b018b11ad59afaf8b855e9435a21cee1230d2a46 |
-| epics/toy-venture-go/ux/screens/source.json | 6e1ea96724eb23e89b38a50a45f41ca761c4230d |
-| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-01.default.dc.html | 42b86f405188e87b69302eb184fe58ec65f02825 |
-| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-01.empty.dc.html | 125671127236e67d5acc72ca71482172ba74367e |
-| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-01.error.dc.html | 4f5e9c66d4b75b0db770966422f07189dba18486 |
-| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-01.loading.dc.html | c632b2c12eaf3d59b48cc0d4b13ee2083e1ab400 |
-| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-01.offline.dc.html | e73f110747bc1d39e3789d99613282994f301337 |
-| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-02.default.dc.html | e42d042db1b04e04a70c0bf800da52f11d5fbe2e |
-| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-02.empty.dc.html | 8cbc50ab17b0bae914b024a846dee13d2944fba6 |
-| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-03.default.dc.html | 3599a7f3c2b9c047567ff765b68f8474cf66c213 |
-| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-03.error.dc.html | dd8f6c6abea3a845894ee60486e951825131e4b4 |
-| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-03.loading.dc.html | ce12621d5972a280619a6d19463df2ee8092f5dc |
-| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-03.offline.dc.html | c6f8d0394b3cc105b307aa01e9a50769fec893d5 |
-| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-04.default.dc.html | e304bdee9472d0870d1402bc334e517cb66c8391 |
-| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-05.default.dc.html | 5d33417f7b805951eed6965dd8d7ad8c87f21be6 |
-| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-05.empty.dc.html | 0dbbb81b44bc1d6b770e0c2e501a70307d6fb902 |
+| epics/toy-venture-go/ux/keys.md | 2fa64c8dfddb4efe73a3fd298ef187d4f328efe2 |
+| epics/toy-venture-go/ux/screens/UX-toy-venture-go-01.default.png | c210112cd4744108a50946409fad78f4ea3dade1 |
+| epics/toy-venture-go/ux/screens/UX-toy-venture-go-01.empty.png | 6a332f23d1c00a6cc861dfbe73e0ea4546c664e4 |
+| epics/toy-venture-go/ux/screens/UX-toy-venture-go-01.error.png | 654c53fe73a8f7a1ac01f60fce9cebad74046df9 |
+| epics/toy-venture-go/ux/screens/UX-toy-venture-go-01.loading.png | 9e639abf729176e7c445610d07ebc5e9af66f212 |
+| epics/toy-venture-go/ux/screens/UX-toy-venture-go-01.md | 6189dc050a424a52f76f96b7187e5d9406fd30b0 |
+| epics/toy-venture-go/ux/screens/UX-toy-venture-go-01.offline.png | 6653cbdcf58f0d61dc5ccc60bfd5ed568eb9806c |
+| epics/toy-venture-go/ux/screens/UX-toy-venture-go-02.default.png | c4b7b57b88433426c812b96e5542dd9213b652d8 |
+| epics/toy-venture-go/ux/screens/UX-toy-venture-go-02.empty.png | 487e6e2adf83a041d9207eccd6e98be0efac2f95 |
+| epics/toy-venture-go/ux/screens/UX-toy-venture-go-02.md | aa32e37e72dfe166384920e4cdeb4f2b00c629df |
+| epics/toy-venture-go/ux/screens/UX-toy-venture-go-03.default.png | 413fccc0b3217875b26474a07f5bbecc963c2813 |
+| epics/toy-venture-go/ux/screens/UX-toy-venture-go-03.error.png | 530291c414bf608cce5382246661f2584069d636 |
+| epics/toy-venture-go/ux/screens/UX-toy-venture-go-03.loading.png | 015e051a03521f4b4ad310683155a69f5752b869 |
+| epics/toy-venture-go/ux/screens/UX-toy-venture-go-03.md | ca3a8c0911e86cad0875cf988d58222672e9718b |
+| epics/toy-venture-go/ux/screens/UX-toy-venture-go-03.offline.png | 6116b2c2b5f5d0beee0856bfaff1666733293dfa |
+| epics/toy-venture-go/ux/screens/UX-toy-venture-go-04.default.png | 2023425ca0eb903761e8c47981d2d354141a7aa8 |
+| epics/toy-venture-go/ux/screens/UX-toy-venture-go-04.md | 649a8bb3a40457cc229d4390489e18fc6416a09c |
+| epics/toy-venture-go/ux/screens/UX-toy-venture-go-05.default.png | d8654b93c0c0eaf6095b6b671d883281a4d6738c |
+| epics/toy-venture-go/ux/screens/UX-toy-venture-go-05.empty.png | 3801347c15f80e412bbc66c98a44ae08507a4a00 |
+| epics/toy-venture-go/ux/screens/UX-toy-venture-go-05.md | 80991813d3a36eeea25292ec498cadb44eabb42d |
+| epics/toy-venture-go/ux/screens/source.json | eb5697498ac1e3ebd063a93d9b5567efb8cacd3c |
+| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-01.default.dc.html | ca1e56f4ebcecea1db90c95f1fe00785179efcf5 |
+| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-01.empty.dc.html | 33cac0cd474820acde98d77140248c9ee58ab1f7 |
+| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-01.error.dc.html | 9d1a74377d6c4ce54483e0333ac8f0ca58dba44f |
+| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-01.loading.dc.html | d8b17b4af33aa1894473f2234fdd1d927804b18f |
+| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-01.offline.dc.html | 35ce9a334160a20c4d8d130f0a17c6b3f38b19e5 |
+| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-02.default.dc.html | 25d4fdb53b17b0165366b822adaad3075e29e0a8 |
+| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-02.empty.dc.html | 3d6f51410474a67d08e2d8a0bca3d034da18b933 |
+| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-03.default.dc.html | 9019f01461640ee84b57b0841a54424d19931f96 |
+| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-03.error.dc.html | f0eb0e8ed86099e6d11425b67f83118c86803a93 |
+| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-03.loading.dc.html | 234ad26d3a7cd79fdb66add75ae1ebcc08fe6d92 |
+| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-03.offline.dc.html | c21f8715587d08bcf423d57f3ae8f3c2bce88097 |
+| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-04.default.dc.html | b861bc1e1bad9830bd8a6d02112005c79863455c |
+| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-05.default.dc.html | 0ca6997c2f9550359d0e1e778981ce40953d9b75 |
+| epics/toy-venture-go/ux/screens/source/claude-design/UX-toy-venture-go-05.empty.dc.html | 115332f723dffcc69e7acd60599ac82fc74ae5b0 |
 | epics/toy-venture-go/ux/screens/source/claude-design/canvas.json | 4bc18b4968d86a27fa8ade238ffb3eba989a78c4 |
 | epics/toy-venture-go/ux/screens/source/claude-design/support.js | 910d9a3fc1c0827f43bc5bdccfd97f774a6e3f3e |
 
@@ -97,8 +100,8 @@ S4a 를 기동한 tick 이 승인된 S1·S2·S3 의 승인 기록과 대상 파�
 
 ### 5.1 UX-toy-venture-go-01 학교 검색·계산
 
-- 출처: `epics/toy-venture-go/ux/screens/UX-toy-venture-go-01.md` (승인 blob `ca6a8f3883bfad8c7c3ee453284e366ffb171198`)
-- decided-by: UXDR-0002
+- 출처: `epics/toy-venture-go/ux/screens/UX-toy-venture-go-01.md` (승인 blob `6189dc050a424a52f76f96b7187e5d9406fd30b0`)
+- decided-by: UXDR-0002, UXDR-0004
 
 상태별 명세 `default` 원문:
 
@@ -141,13 +144,14 @@ S4a 를 기동한 tick 이 승인된 S1·S2·S3 의 승인 기록과 대상 파�
 
 ### 5.2 UX-toy-venture-go-02 결과
 
-- 출처: `epics/toy-venture-go/ux/screens/UX-toy-venture-go-02.md` (승인 blob `fe8926376c383b7fc0e8104c46ec2599ae3c9f47`)
-- decided-by: UXDR-0002
+- 출처: `epics/toy-venture-go/ux/screens/UX-toy-venture-go-02.md` (승인 blob `aa32e37e72dfe166384920e4cdeb4f2b00c629df`)
+- decided-by: UXDR-0002, UXDR-0004
 - `na:` 상태: loading, error, offline
 
 상태별 명세 `default` 원문:
 
-> - 추천 연휴 카드에 「함께 쉬는 가장 긴 연휴」 아래 추천 구간 「2027-05-01 ~ 2027-05-05, 5일」, 「연차 쓸 날」 아래 「2027-05-03, 2027-05-04」, 「연차 2일 사용」 이 화면을 넘기지 않고 함께 보인다(AC-toy-venture-go-010).
+> - 추천 연휴 묶음에 「함께 쉬는 가장 긴 연휴」 아래 추천 구간 「2027-05-01 ~ 2027-05-05, 5일」, 「연차 쓸 날」 아래 「2027-05-03, 2027-05-04」, 「연차 2일 사용」 이 화면을 넘기지 않고 함께 보인다(AC-toy-venture-go-010).
+> - 추천 구간과 연차 쓸 날 사이에 날짜 칸 띠가 있다. 추천 구간 시작일부터 7일을 하루 한 칸으로 그리고 칸마다 요일·날짜 숫자·종류 글자(「주말」「휴업」「공휴일」「수업」)를 단다. 아이 휴일 숫자는 휴일 빨강, 연차 날은 칸 아래 「연차」 글자를 주 행동 남색으로 단다. 추천 구간에 든 칸 아래에는 남색 막대 「함께 쉬는 <N>일」 이 걸친다(UXDR-0004). 색만으로 뜻을 전하지 않고 글자를 함께 쓴다.
 > - 연차 0일이면 연차 쓸 날 자리는 비고 「연차 0일 사용」 이 보인다(AC-toy-venture-go-008).
 > - 「학교 공지로 날짜를 확인하세요」 와 「학사일정 오류 신고」 링크가 카드 바로 아래 보인다(AC-toy-venture-go-015). 링크를 누르면 신고 창 UX-toy-venture-go-04 가 뜬다.
 > - 「학교 휴업일 고치기」 에 계산 기간 안의 학교 휴업일과 수업일 평일이 한 줄씩 보인다. 학교 휴업일 줄에는 「빼기」, 수업일 줄에는 「휴업일로 더하기」 버튼이 있다. 누르면 그 보정을 브라우저 저장소에 두고 받아 둔 학사일정·공휴일로 화면 안에서 바로 다시 계산해 카드를 바꾼다(AC-toy-venture-go-013·014). 다시 계산은 요청을 보내지 않으므로 기다림 표시가 없다(UXDR-0002).
@@ -156,7 +160,7 @@ S4a 를 기동한 tick 이 승인된 S1·S2·S3 의 승인 기록과 대상 파�
 
 상태별 명세 `empty` 원문:
 
-> - 오늘 이후 학사일정 자료가 없으면 추천 연휴 카드 자리에 「이 학교의 다음 학사일정이 아직 공개되지 않았어요」 가 보이고 연차 쓸 날과 휴업일 고치기는 보이지 않는다(AC-toy-venture-go-012). 공지 확인 안내·오류 신고 링크·알림 칸은 그대로 보인다(REQ-toy-venture-go-008·010 은 결과 화면이 표시되는 동안 보이라고 한다).
+> - 오늘 이후 학사일정 자료가 없으면 「함께 쉬는 가장 긴 연휴」 아래 추천 구간·날짜 칸 띠 자리에 「이 학교의 다음 학사일정이 아직 공개되지 않았어요」 가 보이고 연차 쓸 날과 휴업일 고치기는 보이지 않는다(AC-toy-venture-go-012). 공지 확인 안내·오류 신고 링크·알림 칸은 그대로 보인다(REQ-toy-venture-go-008·010 은 결과 화면이 표시되는 동안 보이라고 한다).
 
 | UXKEY | 설명 |
 |---|---|
@@ -175,8 +179,8 @@ S4a 를 기동한 tick 이 승인된 S1·S2·S3 의 승인 기록과 대상 파�
 
 ### 5.3 UX-toy-venture-go-03 알림 이용권 안내 시트
 
-- 출처: `epics/toy-venture-go/ux/screens/UX-toy-venture-go-03.md` (승인 blob `52e7408eff5bfc29473f8f0875cef59979fbb498`)
-- decided-by: UXDR-0002
+- 출처: `epics/toy-venture-go/ux/screens/UX-toy-venture-go-03.md` (승인 blob `ca3a8c0911e86cad0875cf988d58222672e9718b`)
+- decided-by: UXDR-0002, UXDR-0004
 - `na:` 상태: empty
 
 상태별 명세 `default` 원문:
@@ -216,15 +220,15 @@ S4a 를 기동한 tick 이 승인된 S1·S2·S3 의 승인 기록과 대상 파�
 
 ### 5.4 UX-toy-venture-go-04 학사일정 오류 신고
 
-- 출처: `epics/toy-venture-go/ux/screens/UX-toy-venture-go-04.md` (승인 blob `f776558c00e50564a198e5263c18e7204a81c05c`)
-- decided-by: UXDR-0002
+- 출처: `epics/toy-venture-go/ux/screens/UX-toy-venture-go-04.md` (승인 blob `649a8bb3a40457cc229d4390489e18fc6416a09c`)
+- decided-by: UXDR-0002, UXDR-0004
 - `na:` 상태: loading, empty, error, offline
 
 상태별 명세 `default` 원문:
 
 > - 제목 「학사일정 오류 신고」, 「무엇이 다른지 하나 골라 주세요」, 사유 셋 「학사일정이 틀렸어요」·「추천이 우리 집과 맞지 않아요」·「기타」 가운데 하나를 고르는 칸, 「닫기」 와 「보내기」 버튼이 보인다.
 > - 사유를 고르기 전에는 「보내기」 를 누를 수 없어 접수되지 않는다. 사유를 고르면 「보내기」 를 누를 수 있다(AC-toy-venture-go-016).
-> - 「보내기」 를 누르면 사유 칸 자리에 「신고가 접수됐어요」 가 보이고 「닫기」 만 남는다(AC-toy-venture-go-016). 아트보드의 reportState 조절값으로 「사유 고름」·「접수됨」 을 볼 수 있다.
+> - 「보내기」 를 누르면 사유 칸 자리에 「신고가 접수됐어요」 가 보이고 「닫기」 만 남는다(AC-toy-venture-go-016). 아트보드 기본값은 사유를 고르기 전(「보내기」 비활성 모양)이고 reportState 조절값으로 「사유 고름」·「접수됨」 을 볼 수 있다.
 
 | UXKEY | 설명 |
 |---|---|
@@ -237,8 +241,8 @@ S4a 를 기동한 tick 이 승인된 S1·S2·S3 의 승인 기록과 대상 파�
 
 ### 5.5 UX-toy-venture-go-05 학교별 색인 페이지
 
-- 출처: `epics/toy-venture-go/ux/screens/UX-toy-venture-go-05.md` (승인 blob `b018b11ad59afaf8b855e9435a21cee1230d2a46`)
-- decided-by: UXDR-0002
+- 출처: `epics/toy-venture-go/ux/screens/UX-toy-venture-go-05.md` (승인 blob `80991813d3a36eeea25292ec498cadb44eabb42d`)
+- decided-by: UXDR-0002, UXDR-0004
 - `na:` 상태: loading, error, offline
 
 상태별 명세 `default` 원문:
@@ -280,3 +284,20 @@ Decision 절 원문:
 > 5. 색인 페이지(S2 Notes 1·3): 검색 노출용이라 본문을 첫 응답 HTML 에 넣는 정적 페이지로 본다. 페이지 안 조회가 없어 loading·error·offline 은 na 다. 빈 상태는 목록마다 「다가오는 학교 휴업일이 아직 없어요」·「3일 이상 이어서 쉬는 날이 아직 없어요」 를 보이고 제목과 계산기 버튼은 남긴다. 새 기능이 아니라 REQ-toy-venture-go-009 목록이 빌 때의 표시다.
 > 6. 오류 신고(S2 Notes 2): 사유를 고르기 전에는 「보내기」 를 누를 수 없게 해 사유 누락 문구 없이 AC-toy-venture-go-016 을 지킨다. 보내기를 누르면 바로 「신고가 접수됐어요」 를 보인다. 전송 대상이 PRD 에 없어 전송 중·실패·끊김 표시는 두지 않았다(N절 상류 확인 요청).
 > 7. 아트보드 예시 값: 학교 이름은 실제 학교로 오해되지 않게 「예시초등학교」 를 쓰고 날짜·일수는 AC-toy-venture-go-006 시험 자료로 채운다. 화면 명세 문구 표가 그 값과 꼴을 함께 적는다.
+
+### 5.7 UXDR-0004: 가족 연휴 계산기 시안을 DESIGN.md 에 맞추고 결과를 날짜 칸 띠로 보인다
+
+- 출처: `decisions/uxdr/0004-result-date-strip.md` (승인 blob `f002c81be532a62476112149d1977812d976049d`)
+
+Decision 절 원문:
+
+> **결정**: 아트보드 14장을 DESIGN.md 토큰으로 다시 그리고, 결과 화면(UX-toy-venture-go-02)의 추천 연휴는 큰 숫자 카드 대신 날짜 칸 띠(하루 한 칸에 요일·날짜·종류 글자, 추천 구간 아래 action 막대)로 보인다.
+>
+> 부연:
+>
+> 1. 색은 DESIGN.md 의 여섯 역할만 쓴다. 오류 문구는 holiday 글자색에 raised 면, 연결 끊김은 ink 글자에 raised 면으로 가른다(색만으로 가르지 않고 문장이 다르다).
+> 2. 화면마다 주 버튼(action 칠) 하나: 01 「계산하기」, 03 「사전 등록하기」, 04 「보내기」, 05 「내 연차로 계산하기」. 02 의 「가격 보기」 와 03 의 「구매하기」 는 보조 버튼이다. 02 의 답은 날짜 칸 띠의 action 막대이고 버튼이 그와 겨루지 않게 했다.
+> 3. 날짜 칸 띠는 추천 구간 시작일부터 7일을 그린다. 휴일(주말·휴업·공휴일) 숫자는 holiday 색과 종류 글자를 함께, 연차 날은 「연차」 글자를 action 색으로 단다. 띠의 글자는 Key 를 달지 않는 장식이 아닌 보조 표시이고 시험은 기존 Key(`break_range`·`leave_dates`·`leave_used`)로 한다.
+> 4. 화면 위에 높이 56 의 머리글(「가족 연휴 계산기」)을 둔다(DESIGN.md Components). 02 는 「학교·연차 바꾸기」 와 고른 학교·연차 줄을 한 줄로 모아 must 표시가 첫 화면에 남게 했다.
+> 5. 04 신고 대화 상자는 사유를 고르기 전 「보내기」 가 비활성 모양이고 아트보드 조절값 reportState 에 「사유 고르기 전」 을 더했다.
+> 6. 화면 구성·Key·문구·흐름은 바꾸지 않았다. 문구 표에는 날짜 칸 띠의 글자만 더했다.
