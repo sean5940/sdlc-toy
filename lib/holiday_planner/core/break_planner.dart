@@ -166,6 +166,25 @@ List<BreakHint> breakHints({
   ];
 }
 
+/// 날짜 칸 띠의 종류 글자. 순서대로 '주말'·'공휴일'·'휴업'·'수업'.
+enum DayKind { weekend, holiday, closure, school }
+
+/// 날짜 칸에 붙일 종류를 정한다.
+/// 스텁: 규칙은 TASK-14 가 채우고 지금은 늘 [DayKind.school] 이다.
+DayKind dayKind(
+  CalendarDate date, {
+  required Set<CalendarDate> holidays,
+  required Set<CalendarDate> schoolClosures,
+}) {
+  return DayKind.school;
+}
+
+/// 날짜 칸 띠의 칸 목록. `scheduleEnd` 뒤 날짜 자리는 null 이다.
+/// 스텁: 규칙은 TASK-14 가 채우고 지금은 늘 빈 목록이다.
+List<CalendarDate?> stripDates(BreakPlan plan, CalendarDate? scheduleEnd) {
+  return const [];
+}
+
 List<CalendarDate> upcomingClosures({
   required CalendarDate today,
   required CalendarDate? scheduleEnd,
