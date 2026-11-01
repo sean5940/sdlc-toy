@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sdlc_toy/holiday_planner/core/break_planner.dart';
+import 'package:sdlc_toy/holiday_planner/core/calendar_date.dart';
 import 'package:sdlc_toy/holiday_planner/core/planner_calendar.dart';
 import 'package:sdlc_toy/holiday_planner/ui/ux_keys.dart';
 
@@ -160,6 +161,35 @@ void main() {
       ),
     );
     expect(plan.end.compareTo(d(5, 4)), lessThanOrEqualTo(0));
+
+    // 날짜 칸 띠도 계산 기간 뒤(05-05~)를 휴일이나 수업으로 그리지 않고 빈 칸으로 둔다.
+    final shownPlan = expectPlan(
+      planBreak(
+        today: today,
+        scheduleEnd: d(5, 4),
+        holidays: {d(5, 5), d(5, 9)},
+        schoolClosures: {d(5, 3), d(5, 4)},
+        leaveDays: 2,
+      ),
+    );
+    expect(stripDates(shownPlan, d(5, 4)), [
+      d(5, 1),
+      d(5, 2),
+      d(5, 3),
+      d(5, 4),
+      null,
+      null,
+      null,
+    ]);
+    DayKind kindOf(CalendarDate date) => dayKind(
+      date,
+      holidays: {d(5, 5), d(5, 9)},
+      schoolClosures: {d(5, 3), d(5, 4)},
+    );
+    expect(kindOf(d(5, 1)), DayKind.weekend);
+    expect(kindOf(d(5, 2)), DayKind.weekend);
+    expect(kindOf(d(5, 3)), DayKind.closure);
+    expect(kindOf(d(5, 9)), DayKind.holiday, reason: '일요일 공휴일은 공휴일로 본다');
   });
 
   testWidgets('TC-toy-venture-go-012 계산할 학사일정이 없으면 빈 결과 안내만 보인다', (
