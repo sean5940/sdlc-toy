@@ -4,6 +4,7 @@
     "dart format {files:*.dart,!*.g.dart,!*.freezed.dart}"
   ],
   "test_report": ".dart_tool/ultra-test-report.json",
+  "partial_gate": "flutter test {files}",
   "gates": [
     "flutter analyze",
     "flutter test --exclude-tags acceptance --file-reporter json:.dart_tool/ultra-test-report.json"
