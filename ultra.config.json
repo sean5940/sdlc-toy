@@ -4,7 +4,10 @@
     "dart format {files:*.dart,!*.g.dart,!*.freezed.dart}"
   ],
   "test_report": ".dart_tool/ultra-test-report.json",
-  "partial_gate": "flutter test {files}",
+  "partial_gate": [
+    "flutter test {files:*.dart}",
+    "test -d apps/holiday-planner-web/node_modules || npm --prefix apps/holiday-planner-web ci >/dev/null && npm --prefix apps/holiday-planner-web run test -- {absfiles:apps/holiday-planner-web/*.test.ts,apps/holiday-planner-web/*.test.tsx}"
+  ],
   "gates": [
     "flutter analyze",
     "flutter test --exclude-tags acceptance --file-reporter json:.dart_tool/ultra-test-report.json"
