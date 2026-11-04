@@ -10,14 +10,17 @@
     {"kind": "playwright", "cwd": "apps/holiday-planner-web",
      "prepare": "HOLIDAY_PLANNER_FIXTURE=e2e/acceptance/fixtures/guide-data.json HOLIDAY_PLANNER_TODAY=2027-05-01 GA4_MEASUREMENT_ID=G-TESTONLY00 npm run build"}
   ],
-  "partial_gate": "flutter test {files}",
+  "partial_gate": [
+    "flutter test {files:*.dart}",
+    "test -d apps/holiday-planner-web/node_modules || npm --prefix apps/holiday-planner-web ci >/dev/null && npm --prefix apps/holiday-planner-web run test -- {absfiles:apps/holiday-planner-web/*.test.ts,apps/holiday-planner-web/*.test.tsx}"
+  ],
   "gates": [
     "flutter analyze",
     "flutter test --exclude-tags acceptance --file-reporter json:.dart_tool/ultra-test-report.json",
     "npm --prefix apps/holiday-planner-web ci",
     "npm --prefix apps/holiday-planner-web run typecheck",
     "npm --prefix apps/holiday-planner-web run lint",
-    "npm --prefix apps/holiday-planner-web run test -- --exclude '**/acceptance/**'"
+    "test -d apps/holiday-planner-web/node_modules || npm --prefix apps/holiday-planner-web ci >/dev/null && npm --prefix apps/holiday-planner-web run test -- --exclude '**/acceptance/**'"
   ],
   "allowlist": [
     "Read", "Edit", "Write", "MultiEdit", "Grep", "Glob",
