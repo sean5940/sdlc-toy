@@ -1,7 +1,7 @@
 import { act, render, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ConsentGatedAnalytics } from '../analytics/consentAnalytics';
 import { PlannerOffline, PlannerServerError } from '../api/plannerApi';
 import type { PlannerApi, ReportPayload } from '../api/plannerApi';
@@ -76,6 +76,7 @@ async function mount(outcomes: Outcome[], calendar: PlannerCalendar | null = may
   const paths: string[] = [];
   const store = createMemoryPlannerStore();
   const analytics = new ConsentGatedAnalytics({ store, createTransport: () => null });
+  const logEvent = vi.spyOn(analytics, 'logEvent');
   let calculate!: (school: School, leaveDays: number) => Promise<void>;
   function Probe(): null {
     calculate = usePlanner().calculate;
@@ -106,7 +107,8 @@ async function mount(outcomes: Outcome[], calendar: PlannerCalendar | null = may
   };
   const radioOf = (uxKey: string) => need(uxKey).querySelector('input') as HTMLInputElement;
   const dateButton = (label: string) => within(need(toyVentureGoR304DateCalendar)).getByRole('button', { name: label });
-  return { container: view.container, sent, paths, key, need, radioOf, dateButton, user: userEvent.setup() };
+  const submitEvents = () => logEvent.mock.calls.filter(([name]) => name === 'schedule_report_submit');
+  return { container: view.container, sent, paths, key, need, radioOf, dateButton, submitEvents, user: userEvent.setup() };
 }
 
 // 날짜 버튼만 접근 이름 순서대로 모은다. 달 넘김 버튼은 Key 가 있어 빠진다.
@@ -336,6 +338,55 @@ describe('ReportScreen 보내기 전 날짜 검사', () => {
 
     expect(sent).toHaveLength(0);
     expect(need(toyVentureGoR304DateRequired).textContent).toBe('틀린 날짜를 골라 주세요');
+  });
+});
+
+describe('ReportScreen 신고 접수 이벤트', () => {
+  it('날짜를 고른 신고가 접수되면 날짜·종류·지역 코드·자료 날짜 네 칸만 실어 한 번 보낸다', async () => {
+    const { need, dateButton, submitEvents, user } = await mount(['ok']);
+
+    await user.click(need(toyVentureGoR304ReasonWrongSchedule));
+    await user.click(dateButton('2027년 5월 4일'));
+    await user.click(need(toyVentureGoR304ReportSubmitButton));
+    await waitFor(() => expect(need(toyVentureGoR304ReportDone)).toBeTruthy());
+
+    expect(submitEvents()).toHaveLength(1);
+    const params = submitEvents()[0]?.[1];
+    expect(params).toEqual({
+      wrong_date: '2027-05-04',
+      date_kind: 'partial_grade',
+      region_code: 'B10',
+      data_load_date: 'unknown',
+    });
+    expect(Object.keys(params ?? {})).toHaveLength(4);
+    expect(JSON.stringify(params)).not.toContain('7010001');
+    expect(JSON.stringify(params)).not.toContain('예시초등학교');
+  });
+
+  it('날짜 없이 접수된 신고에는 보내지 않는다', async () => {
+    const { need, submitEvents, user } = await mount(['ok']);
+
+    await user.click(need(toyVentureGoR304ReasonOther));
+    await user.click(need(toyVentureGoR304ReportSubmitButton));
+    await waitFor(() => expect(need(toyVentureGoR304ReportDone)).toBeTruthy());
+
+    expect(submitEvents()).toHaveLength(0);
+  });
+
+  it('날짜를 고른 신고가 실패하면 보내지 않고 다시 시도가 성공한 뒤에 한 번 보낸다', async () => {
+    const { need, dateButton, submitEvents, user } = await mount(['server', 'ok']);
+
+    await user.click(need(toyVentureGoR304ReasonWrongSchedule));
+    await user.click(dateButton('2027년 5월 3일'));
+    await user.click(need(toyVentureGoR304ReportSubmitButton));
+    await waitFor(() => expect(need(toyVentureGoR304RetryButton)).toBeTruthy());
+    expect(submitEvents()).toHaveLength(0);
+
+    await user.click(need(toyVentureGoR304RetryButton));
+    await waitFor(() => expect(need(toyVentureGoR304ReportDone)).toBeTruthy());
+
+    expect(submitEvents()).toHaveLength(1);
+    expect(submitEvents()[0]?.[1]).toMatchObject({ wrong_date: '2027-05-03', date_kind: 'closure' });
   });
 });
 

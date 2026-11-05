@@ -303,15 +303,38 @@ describe('ResultScreen 분석 이벤트', () => {
     const { open, sent } = mountWithSpy(mayCalendar);
     await open(2);
 
-    // 새 칸 셋은 스텁 값이다. 결과 화면을 바꾸는 task 가 실제 값으로 바꾼다.
-    expect(sent('plan_calculated')[0]?.[1]).toEqual({
+    // 학사일정 행이 없는 달력이라 휴업일 둘은 closure 이고 자료 날짜는 모른다.
+    const params = sent('plan_calculated')[0]?.[1];
+    expect(params).toEqual({
       region_code: 'B10',
       school_level: 'elementary',
       leave_days: 2,
       max_streak_days: 5,
-      closure_days: 0,
+      closure_days: 2,
       partial_grade_days: 0,
       data_load_date: 'unknown',
+    });
+    expect(Object.keys(params ?? {})).toHaveLength(7);
+    expect(JSON.stringify(params)).not.toContain('7010001');
+    expect(JSON.stringify(params)).not.toContain('예시초등학교');
+  });
+
+  it('학사일정 행이 있으면 휴업일 수와 일부 학년 날 수와 가장 늦은 적재 날짜를 싣는다', async () => {
+    const { open, sent } = mountWithSpy({
+      scheduleEnd: '2027-05-09',
+      schoolClosures: [],
+      holidays: ['2027-05-05'],
+      scheduleRows: [
+        { date: '2027-05-03', eventName: '재량휴업일', category: '휴업일', grades: ['Y', 'Y', 'Y', 'Y', 'Y', 'Y'], loadedAt: '20270427120000' },
+        { date: '2027-05-04', eventName: '학년 체험학습 휴업', category: '휴업일', grades: ['Y', 'Y', 'N', 'N', 'N', 'N'], loadedAt: '20270428090000' },
+      ],
+    });
+    await open(2);
+
+    expect(sent('plan_calculated')[0]?.[1]).toMatchObject({
+      closure_days: 1,
+      partial_grade_days: 1,
+      data_load_date: '2027-04-28',
     });
   });
 

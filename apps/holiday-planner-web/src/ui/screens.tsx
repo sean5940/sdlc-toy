@@ -10,14 +10,15 @@ import {
   pricingViewEvent,
   purchaseIntentClickEvent,
   scheduleReportClickEvent,
+  scheduleReportSubmitEvent,
   schoolSelectViewEvent,
 } from '../analytics/events';
-import type { PlanCalculatedParams } from '../analytics/events';
+import type { PlanCalculatedParams, ScheduleReportSubmitParams } from '../analytics/events';
 import { PlannerOffline } from '../api/plannerApi';
 import type { ReportPayload, ReportReason } from '../api/plannerApi';
 import { addDays } from '../core/calendarDate';
 import type { IsoDate } from '../core/calendarDate';
-import { closureLines, dateKindLabel, kindOf, partialLines } from '../core/scheduleClassifier';
+import { closureLines, dataLoadDateParam, dateKindLabel, kindOf, partialLines } from '../core/scheduleClassifier';
 import { schoolLevelLabel } from '../core/school';
 import type { School } from '../core/school';
 import { isSearchableQuery, normalizeSearchQuery, parseLeaveDays, validateReport, validateSignup } from '../core/validation';
@@ -381,10 +382,9 @@ export function ResultScreen(): React.JSX.Element | null {
       school_level: result.school.level,
       leave_days: result.leaveDays,
       max_streak_days: result.plan?.days ?? 0,
-      // 스텁 값이다. 지표 이벤트를 맡은 task 가 분류 결과에서 실제 값을 채운다.
-      closure_days: 0,
-      partial_grade_days: 0,
-      data_load_date: 'unknown',
+      closure_days: result.view.closureDates.length,
+      partial_grade_days: result.view.partialDates.length,
+      data_load_date: dataLoadDateParam(result.view.dataLoadDate),
     };
     analytics.logEvent(planCalculatedEvent, { ...params });
   }, [result, analytics]);
@@ -606,7 +606,7 @@ const reportReasons: { value: ReportReason; uxKey: string; label: string }[] = [
 ];
 
 export function ReportScreen(): React.JSX.Element | null {
-  const { api, navigator, result } = usePlanner();
+  const { api, navigator, result, analytics } = usePlanner();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [wrongDate, setWrongDate] = useState<IsoDate | null>(null);
   const [required, setRequired] = useState(false);
@@ -627,9 +627,20 @@ export function ReportScreen(): React.JSX.Element | null {
     setReport({ status: 'sending' });
     try {
       await api.submitReport(payload);
-      setReport({ status: 'done' });
     } catch (err) {
       setReport({ status: 'error', offline: err instanceof PlannerOffline });
+      return;
+    }
+    setReport({ status: 'done' });
+    // 날짜를 고른 신고가 접수됐을 때만 보낸다. 학교 코드·이름은 싣지 않는다.
+    if (payload.wrongDate !== null && payload.dateKind !== null) {
+      const params: ScheduleReportSubmitParams = {
+        wrong_date: payload.wrongDate,
+        date_kind: payload.dateKind,
+        region_code: result.school.officeCode,
+        data_load_date: dataLoadDateParam(result.view.dataLoadDate),
+      };
+      analytics.logEvent(scheduleReportSubmitEvent, { ...params });
     }
   };
 
