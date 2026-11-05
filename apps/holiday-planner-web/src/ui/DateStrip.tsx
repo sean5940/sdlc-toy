@@ -73,10 +73,12 @@ function labelClass(label: string): string {
 function StripCell(props: { day: StripDay; rangeDays: number }): React.JSX.Element {
   const { day, rangeDays } = props;
   const partialBorder = day.kind === 'partial_grade' ? ' rounded-[4px] border border-dashed border-muted-foreground' : '';
+  // 추천 구간 칸은 raised 면(bg-secondary)이다. 막대와 함께 면으로도 구간 밖 칸과 가른다.
+  const rangeSurface = day.inRange ? ' rounded-[4px] bg-secondary' : '';
   return (
     <li
       data-date={day.date}
-      className={`relative flex w-12 shrink-0 flex-col items-center gap-0.5 pb-7 text-sm${partialBorder}`}
+      className={`relative flex w-12 shrink-0 flex-col items-center gap-0.5 pb-7 text-sm${partialBorder}${rangeSurface}`}
     >
       <span className="text-muted-foreground">{koreanWeekdayShort(day.date)}</span>
       <span className={day.isRed ? 'text-lg font-bold tabular-nums text-destructive' : 'text-lg font-bold tabular-nums'}>

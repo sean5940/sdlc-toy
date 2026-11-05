@@ -65,6 +65,15 @@ describe('AlertPanel 가격 안내 펼침', () => {
     expect(sent('pricing_view')).toHaveLength(0);
   });
 
+  it('접힌 알림 칸에도 유료 알림을 준비 중이라는 설명 한 줄이 보인다', () => {
+    const { key } = mount();
+
+    const panel = key(toyVentureGoR302PricingOpenButton)?.closest('section');
+    expect(panel?.textContent).toContain(
+      '고른 학교의 휴업일이 바뀌면 이메일로 알려 드리는 유료 알림을 준비하고 있어요.',
+    );
+  });
+
   it('가격 보기를 누르면 가격과 이용 범위와 이메일 칸이 보이고 가격 조회 이벤트가 한 번 나간다', () => {
     const { key, click, sent } = mount();
 

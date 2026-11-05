@@ -376,7 +376,7 @@ export function ResultScreen(): React.JSX.Element | null {
       school_level: result.school.level,
       leave_days: result.leaveDays,
       max_streak_days: result.plan?.days ?? 0,
-      // 스텁 값이다. 결과 화면을 바꾸는 task 가 분류 결과에서 실제 값을 채운다.
+      // 스텁 값이다. 지표 이벤트를 맡은 task 가 분류 결과에서 실제 값을 채운다.
       closure_days: 0,
       partial_grade_days: 0,
       data_load_date: 'unknown',
@@ -494,6 +494,7 @@ export function AlertPanel(): React.JSX.Element {
           {open ? '접기' : '가격 보기'}
         </button>
       </div>
+      <p className="text-sm">고른 학교의 휴업일이 바뀌면 이메일로 알려 드리는 유료 알림을 준비하고 있어요.</p>
       {open ? (
         <div className="flex flex-col gap-3">
           <p {...uxKey(toyVentureGoR303PricingTitle)} className="font-bold">
