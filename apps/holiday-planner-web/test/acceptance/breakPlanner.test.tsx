@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planBreak } from '../../src/core/breakPlanner';
-import { toyVentureGoR202BreakRange, toyVentureGoR202LeaveDates } from '../../src/ui/uxKeys';
+import { toyVentureGoR302BreakRange, toyVentureGoR302LeaveDates } from '../../src/ui/uxKeys';
 import { attempt, cal006, el, expectPresent, openResult, text, today } from './acceptanceHelpers';
 
 const input006 = {
@@ -20,7 +20,7 @@ describe('연휴 구간 계산', () => {
     });
 
     const { container } = await openResult(2);
-    const range = text(expectPresent(container, toyVentureGoR202BreakRange));
+    const range = text(expectPresent(container, toyVentureGoR302BreakRange));
     expect(range).toContain('2027-05-01');
     expect(range).toContain('2027-05-05');
     expect(range).toContain('5일');
@@ -35,10 +35,10 @@ describe('연휴 구간 계산', () => {
     });
 
     const { container } = await openResult(0);
-    const range = text(expectPresent(container, toyVentureGoR202BreakRange));
+    const range = text(expectPresent(container, toyVentureGoR302BreakRange));
     expect(range).toContain('2027-05-01 ~ 2027-05-02');
     expect(range).toContain('2일');
     expect(range).not.toContain('2027-05-08');
-    expect(text(el(container, toyVentureGoR202LeaveDates))).not.toMatch(/2027-/);
+    expect(text(el(container, toyVentureGoR302LeaveDates))).not.toMatch(/2027-/);
   });
 });

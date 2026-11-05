@@ -3,15 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { currentPath } from '../../src/ui/MemoryPlannerApp';
 import {
   byUxKey,
-  toyVentureGoR202PricingOpenButton,
-  toyVentureGoR202ReportLink,
-  toyVentureGoR203EmailInput,
-  toyVentureGoR203PrivacyCheckbox,
-  toyVentureGoR203PurchaseButton,
-  toyVentureGoR203SignupButton,
-  toyVentureGoR203SignupDone,
-  toyVentureGoR204BackToResultLink,
-  toyVentureGoR206SelectedSchool,
+  toyVentureGoR302PricingOpenButton,
+  toyVentureGoR302ReportLink,
+  toyVentureGoR303EmailInput,
+  toyVentureGoR303PrivacyCheckbox,
+  toyVentureGoR303PurchaseButton,
+  toyVentureGoR303SignupButton,
+  toyVentureGoR303SignupDone,
+  toyVentureGoR304BackToResultLink,
+  toyVentureGoR306SelectedSchool,
 } from '../../src/ui/uxKeys';
 import {
   createFakeApi,
@@ -29,9 +29,9 @@ function names(mounted: Mounted): string[] {
 }
 
 async function goReportAndBack(mounted: Mounted) {
-  await mounted.user.click(expectPresent(mounted.container, toyVentureGoR202ReportLink));
+  await mounted.user.click(expectPresent(mounted.container, toyVentureGoR302ReportLink));
   await waitFor(() => expect(currentPath()).toBe('/report'));
-  await mounted.user.click(expectPresent(mounted.container, toyVentureGoR204BackToResultLink));
+  await mounted.user.click(expectPresent(mounted.container, toyVentureGoR304BackToResultLink));
   await waitFor(() => expect(currentPath()).toBe('/result'));
 }
 
@@ -44,17 +44,17 @@ describe('분석 이벤트', () => {
     const rest = () => names(mounted).filter((n) => n !== 'school_select_view' && n !== 'plan_calculated');
 
     await goReportAndBack(mounted);
-    await user.click(expectPresent(container, toyVentureGoR202PricingOpenButton));
-    await user.click(expectPresent(container, toyVentureGoR203PurchaseButton));
-    await user.click(expectPresent(container, toyVentureGoR203PrivacyCheckbox));
-    await user.type(expectPresent(container, toyVentureGoR203EmailInput), 'parent@example.com');
-    await user.click(expectPresent(container, toyVentureGoR203SignupButton));
+    await user.click(expectPresent(container, toyVentureGoR302PricingOpenButton));
+    await user.click(expectPresent(container, toyVentureGoR303PurchaseButton));
+    await user.click(expectPresent(container, toyVentureGoR303PrivacyCheckbox));
+    await user.type(expectPresent(container, toyVentureGoR303EmailInput), 'parent@example.com');
+    await user.click(expectPresent(container, toyVentureGoR303SignupButton));
     await waitFor(() => expect(api.calls.preregister).toHaveLength(1));
 
     expect(rest()).toEqual(['schedule_report_click', 'pricing_view', 'purchase_intent_click']);
 
     preregisterDone.resolve();
-    await waitFor(() => expect(container.querySelector(byUxKey(toyVentureGoR203SignupDone))).not.toBeNull());
+    await waitFor(() => expect(container.querySelector(byUxKey(toyVentureGoR303SignupDone))).not.toBeNull());
 
     expect(rest()).toEqual(['schedule_report_click', 'pricing_view', 'purchase_intent_click', 'alert_signup_submit']);
     const serialized = JSON.stringify(
@@ -68,7 +68,7 @@ describe('분석 이벤트', () => {
   it('TC-toy-venture-go-r2-030 학교별 안내 페이지에서도 school_select_view 가 나간다', async () => {
     const mounted = mountApp({ consent: 'granted', initialPath: '/schools/7010001', guideSchool: school });
 
-    expectPresent(mounted.container, toyVentureGoR206SelectedSchool);
+    expectPresent(mounted.container, toyVentureGoR306SelectedSchool);
     await waitFor(() => expect(names(mounted)).toEqual(['school_select_view']));
     expect(mounted.transport.sent[0].pageLocation).toBe('https://test.local/schools/7010001');
 
