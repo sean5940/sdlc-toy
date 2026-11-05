@@ -25,7 +25,8 @@ function splitListLine(line: string): { dates: string; name: string; spaced: boo
   return { dates: match[1] ?? '', name: match[3] ?? '', spaced: match[2] === ' ' };
 }
 
-function ListRow(props: { line: string; itemKey: string; partial: boolean }): React.JSX.Element {
+// 학교별 안내 페이지도 같은 줄 모양을 쓴다. partial 이면 날짜를 점선 테두리 안에, 아니면 휴일 빨강 굵게 둔다.
+export function ListRow(props: { line: string; itemKey: string; partial: boolean }): React.JSX.Element {
   const { dates, name, spaced } = splitListLine(props.line);
   return (
     <li {...uxKey(props.itemKey)} className="flex min-w-0 gap-2">
