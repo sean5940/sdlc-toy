@@ -35,7 +35,7 @@ export default async function SchoolGuidePage({ params }: PageProps) {
   return (
     <>
       <JsonLd data={guideWebPageJsonLd(siteUrl(), entry.school, builtOn)} />
-      <SchoolGuideView school={entry.school} builtOn={builtOn} lines={guideLines(entry, builtOn)} />
+      <SchoolGuideView school={entry.school} lines={guideLines(entry, builtOn)} />
     </>
   );
 }
