@@ -23,12 +23,12 @@ superseded-by: null
 - 만드는 것: 코드 변경 없음. task V 가 요구하는 상태(바닥 `/privacy`·`/operator` 링크, 375px 넘침 없음, 색 리터럴 0줄, 인수 시험 green)가 base(`origin/epic/toy-venture-go-r3`)에 이미 있다. 그래서 task 범위 2절 「고칠 것이 없으면 바꾸지 않는다」 에 따라 검증 기록만 남긴다. batch 는 「검증만」 하나다.
 - 지금 판정할 것: 아래 두 건이다. task V·brief 와 다르게 가는 결정은 없다.
   - (1) V1 의 `seo_static.py` 명령에 `--base-url` 이 없어 스크립트가 usage 오류를 낸다. `build:fixture` 의 `SDLC_SITE_URL` 값과 같은 `https://example.test` 를 줘서 돌렸다(TASK-7 impl 문서와 같은 처리). 판정 기준(`legal_link_missing` 없음)은 그대로다.
-  - (2) V3 는 이 세션에서 판정하지 못한다. 측정 ID 없는 로컬 빌드는 GA4 수집 요청이 0건이라 r2-037·r2-040·r3-026·r3-031 과 `smokeLocation` 의 「수집 요청이 있다」 단언이 서지 않는다(전체 14건 중 9 passed · 5 failed). task Notes 가 예고한 한계라 CIC-0010 job(`G-TESTONLY00` 빌드) 결과로 판정한다. PR 에 `미확인` 으로 남긴다.
-- 남은 위험: V3(CIC-0010 결과 대기)와 V5 의 최종 판정(TC-028 device_manual 사람 서명)이다. 둘 다 이 세션이 닿지 못하는 자리다.
+  - (2) 처음 판에서는 측정 ID 없는 `build:fixture` 로만 돌려 V3 를 미확인으로 두었다. 다시 연 판에서 검증기 준비 명령과 같은 값(`G-TESTONLY00`)으로 빌드해 돌리니 TC-026·027 은 green 이고 TC-031 만 red 다. 원인은 둘 다 QA 소유 시험 helper(`e2e/acceptance/r3/r3E2eHelpers.ts`)에 있다. 구현은 테스트 계획 원문과 brief 「UX 요지」 대로라 고치지 않고 시험 수정을 요청한다(6절 결정 기록).
+- 남은 위험: TC-031 시험 수정이 머지돼야 V3 가 green 이 된다. V5 의 최종 판정(TC-028 device_manual 사람 서명)은 이 세션이 닿지 못하는 자리다.
 
 | 미결 사안 | 대기처 | 필요한 조치 |
 |---|---|---|
-| V3 의 CIC-0010 결과 | PR CI job `web_e2e_acceptance` | job 이 TC-013·014·026·027·031 과 r2 회귀 TC 를 green 으로 마치면 artifact `ultra-acceptance-e2e-report` 를 PR 에 링크 |
+| TC-031 시험 helper 수정 | QA 시험 수정 task | 6절 결정 기록의 두 곳을 고친 PR 이 에픽 브랜치에 머지되면 이 task 를 다시 검증 |
 | TC-028 사람 서명 | 구현 PR 머지 뒤 사람 | `ui_lint.py` 출력 전체를 SGN 에 붙이고 배포 미리보기에서 결과 화면 두 목록 날짜 표시와 자료 날짜 도장의 색을 눈으로 확인 |
 
 ## 1. 가정·전제
@@ -80,7 +80,15 @@ task 범위가 짚은 `AppFrame.tsx`·`AppShell.tsx`·`app/globals.css` 도 실�
 
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
-| 1 | V1 충족 · `build:fixture` 성공 · `python3 ~/.ai-config/scripts/sdlc/seo_static.py --base-url https://example.test apps/holiday-planner-web/out` → `RESULT tool=seo_static rc=0 errors=0 warnings=0`(task V 원문 명령에는 `--base-url` 이 없어 usage 오류가 나서 `build:fixture` 의 `SDLC_SITE_URL` 과 같은 값을 줬다). `out/index.html`·`result.html`·`report.html`·`schools/7010001.html` 모두 `href="/privacy"`·`href="/operator"` 각 1건. V2 충족 · `test:e2e -- e2e/acceptance/r3/overflow.spec.ts --reporter=list` TC-toy-venture-go-r3-027 1 passed. V3 미확인 · 로컬 fixture 빌드(측정 ID 없음)의 전체 e2e 14건 중 9 passed · 5 failed. 통과는 r2-020·022·024·025·035·036 과 r3-013·014·027. 실패 5건(r2-037 ga4Leak / r2-040 consent / r3-026 ga4Leak / r3-031 consent / smokeLocation)은 모두 GA4 수집 요청 0건이라 서지 않는 단언이다. task Notes 가 예고한 측정 ID 없는 빌드의 한계이므로 CIC-0010 job 결과로 판정한다. V4 충족 · CIC-0009 명령 Test Files 19 passed · Tests 47 passed · 실패 0. V5 충족 · `python3 ~/.ai-config/scripts/sdlc/ui_lint.py apps/holiday-planner-web` 출력 0줄(`raw_color` 0줄) 이고 최종 판정은 사람 서명(TC-028). 코드 대조(brief 5.9) · `ResultSections.tsx` 날짜 칸 `w-[104px] shrink-0 tabular-nums` 와 이름 칸 `min-w-0 flex-1 break-words` · `ReportCalendar.tsx` 달력 `grid min-w-0 grid-cols-7` 모두 명세와 맞음. hex 리터럴은 `theme.ts` 의 OG 이미지 색 두 개뿐 | skip: 코드 변경 0 | 해당 없음: 코드 변경 0 이라 되돌릴 구현이 없다 | - |
+| 1 | V1 충족 · `build:fixture` 성공 · `python3 ~/.ai-config/scripts/sdlc/seo_static.py --base-url https://example.test apps/holiday-planner-web/out` → `RESULT tool=seo_static rc=0 errors=0 warnings=0`(task V 원문 명령에는 `--base-url` 이 없어 usage 오류가 나서 `build:fixture` 의 `SDLC_SITE_URL` 과 같은 값을 줬다). `out/index.html`·`result.html`·`report.html`·`schools/7010001.html` 모두 `href="/privacy"`·`href="/operator"` 각 1건. V2 충족 · `test:e2e -- e2e/acceptance/r3/overflow.spec.ts --reporter=list` TC-toy-venture-go-r3-027 1 passed. V3 미확인 · 로컬 fixture 빌드(측정 ID 없음)의 전체 e2e 14건 중 9 passed · 5 failed. 통과는 r2-020·022·024·025·035·036 과 r3-013·014·027. 실패 5건(r2-037 ga4Leak / r2-040 consent / r3-026 ga4Leak / r3-031 consent / smokeLocation)은 모두 GA4 수집 요청 0건이라 서지 않는 단언이다. task Notes 가 예고한 측정 ID 없는 빌드의 한계였다. 다시 연 판에서 `G-TESTONLY00` 빌드로 다시 돌린 결과와 판정은 아래 결정 기록에 있다(TC-031 red, QA 시험 수정 요청). V4 충족 · CIC-0009 명령 Test Files 19 passed · Tests 47 passed · 실패 0. V5 충족 · `python3 ~/.ai-config/scripts/sdlc/ui_lint.py apps/holiday-planner-web` 출력 0줄(`raw_color` 0줄) 이고 최종 판정은 사람 서명(TC-028). 코드 대조(brief 5.9) · `ResultSections.tsx` 날짜 칸 `w-[104px] shrink-0 tabular-nums` 와 이름 칸 `min-w-0 flex-1 break-words` · `ReportCalendar.tsx` 달력 `grid min-w-0 grid-cols-7` 모두 명세와 맞음. hex 리터럴은 `theme.ts` 의 OG 이미지 색 두 개뿐 | skip: 코드 변경 0 | 해당 없음: 코드 변경 0 이라 되돌릴 구현이 없다 | - |
+
+### 결정 기록: TC-031 은 QA 소유 시험 수정을 요청한다 (다시 연 판, 2026-11-05)
+
+- 계기: 검증기가 `tc_mismatch` 로 막았다. 검증기 준비 명령과 같은 값(`HOLIDAY_PLANNER_FIXTURE`·`HOLIDAY_PLANNER_TODAY=2027-05-01`·`GA4_MEASUREMENT_ID=G-TESTONLY00`)으로 `npm run build` 한 뒤(값은 커밋하지 않는 `.env.local` 로 넘겼다) `test:e2e -- e2e/acceptance/r3` 를 돌렸다. TC-013·014·026·027 은 green, TC-031 만 red 다.
+- 낡은 곳 (1): `ga4Chunks` 가 수집 요청 본문 줄을 그대로 덩어리로 둔다. gtag.js 는 본문 마지막 줄 끝에 공백을 채워 보낸다. 받은 덩어리가 `...&ep.data_load_date=2027-04-28    ` 라 `data_load_date=2027-04-28(&|$)` 가 맞지 않는다. 앱은 `gtag('event', name, params)` 로 매개변수를 그대로 넘기고(`src/analytics/gtagTransport.ts`) 본문 조립은 외부 gtag.js 몫이다. 테스트 계획 원문(context/TASK-8.md TC-031 관측 결과)은 「매개변수 문자열에 `data_load_date` 값 `2027-04-28` 이 있다」 이고 실제로 있다. 시험이 계획보다 좁게 단언한다.
+- 낡은 곳 (2): 거절 쪽 끝에서 같은 context 의 새 페이지로 `/` 를 다시 열면 앱이 r2 부터 저장해 온 고른 학교(`holiday_planner.school`, 624c60a)를 되살린다. 검색 결과의 그 줄은 brief 「UX 요지」 126행대로 「고르기」 대신 「고른 학교」 를 보인다(9ca2a26). `e2eCalculate` 는 `01.school_pick_button` 을 늘 기다려 5초 뒤 실패한다. 계획 원문은 「새 페이지로 `/` 를 다시 열어 계산을 한 번 더 한다」 이고 학교를 다시 고르라고 하지 않는다.
+- 탐침(커밋하지 않음): `ga4Chunks` 본문 줄에 `.trim()` 을 붙이고 `e2eCalculate` 가 고르기 버튼이나 `01.selected_school_label` 중 보이는 것을 기다린 뒤 고르기 버튼이 있을 때만 누르게 바꿨다. `test:e2e -- e2e/acceptance` 13건 모두 green(r3-013·014·026·027·031, r2-020·022·024·025·035·036·037·040). 탐침은 되돌렸다.
+- 구현은 바꾸지 않는다. 시험에 맞추려고 매개변수 순서를 바꾸거나 학교 복원을 끄면 brief 「UX 요지」 와 r2 저장 동작을 어긴다.
 
 ## N. Notes
 
