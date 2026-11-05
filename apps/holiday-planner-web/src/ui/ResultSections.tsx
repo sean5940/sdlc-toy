@@ -1,10 +1,16 @@
 import type React from 'react';
+import type { IsoDate } from '../core/calendarDate';
+import { dataDateText } from '../core/scheduleClassifier';
 import {
   toyVentureGoR302ClosureEmpty,
   toyVentureGoR302ClosureItem,
   toyVentureGoR302ClosureList,
+  toyVentureGoR302DataDate,
+  toyVentureGoR302DataDateUnknown,
   toyVentureGoR302PartialItem,
   toyVentureGoR302PartialList,
+  toyVentureGoR302ReportLink,
+  toyVentureGoR302SchoolNotice,
   uxKey,
 } from './uxKeys';
 
@@ -84,5 +90,34 @@ export function ScheduleLists(props: { closureLines: string[]; partialLines: str
         />
       ) : null}
     </>
+  );
+}
+
+// 자료 날짜 도장 아래에 공지 확인 안내와 신고 링크를 붙여 한 묶음으로 둔다. 적재 날짜를 모르면 확인 못 함 도장을 그린다.
+export function SourceStamp(props: { dataLoadDate: IsoDate | null; onReportClick: () => void }): React.JSX.Element {
+  const { dataLoadDate, onReportClick } = props;
+  return (
+    <div className="flex min-w-0 flex-col items-start gap-2">
+      <p
+        {...uxKey(dataLoadDate === null ? toyVentureGoR302DataDateUnknown : toyVentureGoR302DataDate)}
+        className="max-w-full break-words rounded-[4px] border-2 border-foreground px-2 py-1 text-sm font-bold tabular-nums"
+      >
+        {dataDateText(dataLoadDate)}
+      </p>
+      <p {...uxKey(toyVentureGoR302SchoolNotice)} className="text-sm">
+        학교 공지로 날짜를 확인하세요
+      </p>
+      <a
+        href="/report"
+        onClick={(event) => {
+          event.preventDefault();
+          onReportClick();
+        }}
+        {...uxKey(toyVentureGoR302ReportLink)}
+        className="text-sm underline focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        학사일정 오류 신고
+      </a>
+    </div>
   );
 }

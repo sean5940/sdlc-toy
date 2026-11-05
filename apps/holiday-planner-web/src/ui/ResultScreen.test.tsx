@@ -13,8 +13,13 @@ import {
   byUxKey,
   toyVentureGoR302AlertTitle,
   toyVentureGoR302BreakRange,
+  toyVentureGoR302ClosureEmpty,
+  toyVentureGoR302ClosureList,
+  toyVentureGoR302DataDate,
+  toyVentureGoR302DataDateUnknown,
   toyVentureGoR302LeaveDates,
   toyVentureGoR302LeaveUsed,
+  toyVentureGoR302PartialList,
   toyVentureGoR302PricingOpenButton,
   toyVentureGoR302ReportLink,
   toyVentureGoR302SchoolNotice,
@@ -156,6 +161,30 @@ describe('ResultScreen 날짜 칸 띠의 날짜 종류', () => {
   });
 });
 
+describe('ResultScreen 자료 날짜 도장', () => {
+  it('적재 시각이 있는 자료는 자료 날짜 도장과 공지 확인 안내를 보이고 확인 못 함 도장은 없다', async () => {
+    const loaded: PlannerCalendar = {
+      ...rowCalendar,
+      scheduleRows: rowCalendar.scheduleRows?.map((row) => ({ ...row, loadedAt: '20270428101500' })),
+    };
+    const { open, key } = mount(loaded, 2);
+    await open();
+
+    expect(key(toyVentureGoR302DataDate)?.textContent).toBe('NEIS 자료 2027-04-28 기준');
+    expect(key(toyVentureGoR302SchoolNotice)?.textContent).toBe('학교 공지로 날짜를 확인하세요');
+    expect(key(toyVentureGoR302DataDateUnknown)).toBeNull();
+  });
+
+  it('적재 시각을 모르는 자료는 확인 못 함 도장만 보이고 화면에 NEIS 자료 글자가 없다', async () => {
+    const { open, key, container } = mount(rowCalendar, 2);
+    await open();
+
+    expect(key(toyVentureGoR302DataDateUnknown)?.textContent).toBe('자료 날짜를 확인하지 못했어요');
+    expect(key(toyVentureGoR302DataDate)).toBeNull();
+    expect(container.textContent).not.toContain('NEIS 자료');
+  });
+});
+
 describe('ResultScreen 날짜 칸 띠의 달 표시', () => {
   const monthCaption = (container: HTMLElement) =>
     container.querySelector('[role="region"]')?.previousElementSibling?.textContent;
@@ -177,7 +206,7 @@ describe('ResultScreen 날짜 칸 띠의 달 표시', () => {
 });
 
 describe('ResultScreen 빈 결과와 미공개 표시', () => {
-  it('학사일정이 비어 plan 이 없으면 구간·띠·연차 줄은 없고 공지·신고·알림 칸은 남는다', async () => {
+  it('학사일정이 비어 연휴가 없으면 구간·띠·연차 줄·두 목록은 없고 자료 날짜 도장·공지·신고·알림 칸은 남는다', async () => {
     const { open, key, container } = mount({ scheduleEnd: null, schoolClosures: [], holidays: [] }, 2);
     await open();
 
@@ -186,6 +215,10 @@ describe('ResultScreen 빈 결과와 미공개 표시', () => {
     expect(key(toyVentureGoR302LeaveUsed)).toBeNull();
     expect(key(toyVentureGoR302UnpublishedNote)).toBeNull();
     expect(container.querySelector('li[data-date]')).toBeNull();
+    expect(key(toyVentureGoR302ClosureList)).toBeNull();
+    expect(key(toyVentureGoR302PartialList)).toBeNull();
+    expect(key(toyVentureGoR302ClosureEmpty)).toBeNull();
+    expect(key(toyVentureGoR302DataDateUnknown)).not.toBeNull();
     expect(key(toyVentureGoR302SchoolNotice)).not.toBeNull();
     expect(key(toyVentureGoR302ReportLink)).not.toBeNull();
     expect(key(toyVentureGoR302AlertTitle)).not.toBeNull();

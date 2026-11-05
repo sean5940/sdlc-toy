@@ -25,16 +25,14 @@ import type { SignupProblem } from '../core/validation';
 import type { ConsentChoice } from '../storage/plannerStore';
 import { DateStrip } from './DateStrip';
 import { usePlanner } from './PlannerProvider';
-import { ScheduleLists } from './ResultSections';
+import { ScheduleLists, SourceStamp } from './ResultSections';
 import {
   toyVentureGoR302AlertTitle,
   toyVentureGoR302BreakRange,
   toyVentureGoR302LeaveDates,
   toyVentureGoR302LeaveUsed,
   toyVentureGoR302PricingOpenButton,
-  toyVentureGoR302ReportLink,
   toyVentureGoR302ResultEmpty,
-  toyVentureGoR302SchoolNotice,
   toyVentureGoR302UnpublishedNote,
   toyVentureGoR301CalculateButton,
   toyVentureGoR301ConsentAcceptButton,
@@ -419,21 +417,13 @@ export function ResultScreen(): React.JSX.Element | null {
           <ScheduleLists closureLines={closureLines(result.view)} partialLines={partialLines(result.view)} />
         </>
       )}
-      <p {...uxKey(toyVentureGoR302SchoolNotice)} className="text-sm">
-        학교 공지로 날짜를 확인하세요
-      </p>
-      <a
-        href="/report"
-        onClick={(event) => {
-          event.preventDefault();
+      <SourceStamp
+        dataLoadDate={result.view.dataLoadDate}
+        onReportClick={() => {
           analytics.logEvent(scheduleReportClickEvent);
           navigator.push('/report');
         }}
-        {...uxKey(toyVentureGoR302ReportLink)}
-        className="text-sm underline focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        학사일정 오류 신고
-      </a>
+      />
       <AlertPanel />
     </div>
   );
