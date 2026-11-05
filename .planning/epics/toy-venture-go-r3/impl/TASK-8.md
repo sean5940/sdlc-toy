@@ -90,6 +90,8 @@ task 범위가 짚은 `AppFrame.tsx`·`AppShell.tsx`·`app/globals.css` 도 실�
 - 탐침(커밋하지 않음): `ga4Chunks` 본문 줄에 `.trim()` 을 붙이고 `e2eCalculate` 가 고르기 버튼이나 `01.selected_school_label` 중 보이는 것을 기다린 뒤 고르기 버튼이 있을 때만 누르게 바꿨다. `test:e2e -- e2e/acceptance` 13건 모두 green(r3-013·014·026·027·031, r2-020·022·024·025·035·036·037·040). 탐침은 되돌렸다.
 - 구현은 바꾸지 않는다. 시험에 맞추려고 매개변수 순서를 바꾸거나 학교 복원을 끄면 brief 「UX 요지」 와 r2 저장 동작을 어긴다.
 
+- 결정 기록 (2026-11-05, 하네스): `apps/holiday-planner-web/e2e/acceptance/r3/r3E2eHelpers.ts` 은 낡았거나 테스트 계획과 달라 이 task 구현 위에서 red 였다. 엔지니어 쓰기 범위 밖이라 이 PR 에서 바꾸지 않았고 QA 시험 수정 task TASK-9(PR #62)가 테스트 계획대로 고쳐 에픽 브랜치에 머지했다. 이 브랜치에 에픽 브랜치를 합쳤고 V 판정은 합친 코드에서 다시 돈 검증 결과를 따른다 <!-- test-fix: TASK-9 -->
+
 ## N. Notes
 
 - 빌드가 바꾼 `apps/holiday-planner-web/next-env.d.ts`·`tsconfig.json` 은 커밋에 넣지 않는다.
