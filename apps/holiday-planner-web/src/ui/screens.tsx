@@ -20,12 +20,12 @@ import type { IsoDate } from '../core/calendarDate';
 import { closureLines, dateKindLabel, kindOf, partialLines } from '../core/scheduleClassifier';
 import { schoolLevelLabel } from '../core/school';
 import type { School } from '../core/school';
-import { isSearchableQuery, normalizeSearchQuery, parseLeaveDays, validateSignup } from '../core/validation';
+import { isSearchableQuery, normalizeSearchQuery, parseLeaveDays, validateReport, validateSignup } from '../core/validation';
 import type { SignupProblem } from '../core/validation';
 import type { ConsentChoice } from '../storage/plannerStore';
 import { DateStrip } from './DateStrip';
 import { usePlanner } from './PlannerProvider';
-import { ReportCalendar } from './ReportCalendar';
+import { focusCalendarEntry, ReportCalendar } from './ReportCalendar';
 import { ScheduleLists, SourceStamp } from './ResultSections';
 import {
   toyVentureGoR302AlertTitle,
@@ -57,6 +57,7 @@ import {
   toyVentureGoR304BackToResultLink,
   toyVentureGoR304DateHint,
   toyVentureGoR304DateKind,
+  toyVentureGoR304DateRequired,
   toyVentureGoR304ReasonNotFit,
   toyVentureGoR304ReasonOther,
   toyVentureGoR304ReasonRequired,
@@ -609,8 +610,10 @@ export function ReportScreen(): React.JSX.Element | null {
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [wrongDate, setWrongDate] = useState<IsoDate | null>(null);
   const [required, setRequired] = useState(false);
+  const [dateRequired, setDateRequired] = useState(false);
   const [report, setReport] = useState<ReportState>({ status: 'idle' });
   const firstRadio = useRef<HTMLInputElement>(null);
+  const calendarRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (result === null) navigator.replace('/');
@@ -633,17 +636,30 @@ export function ReportScreen(): React.JSX.Element | null {
   const submit = (event: React.FormEvent): void => {
     event.preventDefault();
     if (report.status === 'sending') return;
-    if (reason === null) {
+    const problems = validateReport({ reason, wrongDate });
+    if (problems.includes('reason_missing')) {
       setRequired(true);
       firstRadio.current?.focus();
       return;
     }
-    void send({ reason, wrongDate, dateKind });
+    if (problems.includes('date_missing')) {
+      setDateRequired(true);
+      if (calendarRef.current !== null) focusCalendarEntry(calendarRef.current);
+      return;
+    }
+    if (reason !== null) void send({ reason, wrongDate, dateKind });
   };
 
+  // 날짜가 꼭 있어야 하는 사유는 「학사일정이 틀렸어요」 하나뿐이다. 그래서 다른 사유로 바꾸면 날짜 안내를 지운다.
   const pick = (value: ReportReason): void => {
     setReason(value);
     setRequired(false);
+    if (value !== 'wrong_schedule') setDateRequired(false);
+  };
+
+  const pickDate = (date: IsoDate): void => {
+    setWrongDate(date);
+    setDateRequired(false);
   };
 
   return (
@@ -695,7 +711,12 @@ export function ReportScreen(): React.JSX.Element | null {
                 </span>
               ) : null}
             </p>
-            <ReportCalendar period={period} selected={wrongDate} onSelect={setWrongDate} />
+            {dateRequired ? (
+              <p {...uxKey(toyVentureGoR304DateRequired)} role="alert" className="text-sm font-bold text-destructive">
+                틀린 날짜를 골라 주세요
+              </p>
+            ) : null}
+            <ReportCalendar period={period} selected={wrongDate} onSelect={pickDate} containerRef={calendarRef} />
           </fieldset>
           {report.status === 'error' ? (
             <div className="flex flex-wrap items-center gap-3">

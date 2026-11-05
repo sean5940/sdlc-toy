@@ -19,9 +19,11 @@ import {
   toyVentureGoR304DateCalendar,
   toyVentureGoR304DateHint,
   toyVentureGoR304DateKind,
+  toyVentureGoR304DateRequired,
   toyVentureGoR304ReasonNotFit,
   toyVentureGoR304ReasonOther,
   toyVentureGoR304ReasonRequired,
+  toyVentureGoR304ReasonWrongSchedule,
   toyVentureGoR304ReportDone,
   toyVentureGoR304ReportSubmitButton,
   toyVentureGoR304RequestError,
@@ -265,6 +267,61 @@ describe('ReportScreen 틀린 날짜', () => {
     expect(need(toyVentureGoR304DateCalendar).querySelectorAll('button')).toHaveLength(0);
     expect(key(toyVentureGoR304DateHint)).toBeNull();
     expect(need(toyVentureGoR304SelectedDate).textContent).toBe('아직 고르지 않았어요');
+  });
+});
+
+describe('ReportScreen 보내기 전 날짜 검사', () => {
+  it('학사일정이 틀렸어요 사유에 날짜가 없으면 요청 없이 틀린 날짜를 골라 주세요가 보이고 초점이 달력으로 간다', async () => {
+    const { sent, need, user } = await mount([]);
+
+    await user.click(need(toyVentureGoR304ReasonWrongSchedule));
+    await user.click(need(toyVentureGoR304ReportSubmitButton));
+
+    expect(sent).toHaveLength(0);
+    expect(need(toyVentureGoR304DateRequired).textContent).toBe('틀린 날짜를 골라 주세요');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('2027년 5월 1일');
+    expect(need(toyVentureGoR304DateCalendar).contains(document.activeElement)).toBe(true);
+  });
+
+  it('날짜 안내가 보인 뒤 다른 사유로 바꾸면 안내가 사라진다', async () => {
+    const { key, need, user } = await mount([]);
+
+    await user.click(need(toyVentureGoR304ReasonWrongSchedule));
+    await user.click(need(toyVentureGoR304ReportSubmitButton));
+    expect(key(toyVentureGoR304DateRequired)).not.toBeNull();
+    await user.click(need(toyVentureGoR304ReasonOther));
+
+    expect(key(toyVentureGoR304DateRequired)).toBeNull();
+  });
+
+  it('날짜 안내가 보인 뒤 날짜를 고르면 안내가 사라진다', async () => {
+    const { key, need, dateButton, user } = await mount([]);
+
+    await user.click(need(toyVentureGoR304ReasonWrongSchedule));
+    await user.click(need(toyVentureGoR304ReportSubmitButton));
+    expect(key(toyVentureGoR304DateRequired)).not.toBeNull();
+    await user.click(dateButton('2027년 5월 4일'));
+
+    expect(key(toyVentureGoR304DateRequired)).toBeNull();
+  });
+
+  it('사유도 날짜도 없이 보내면 사유 안내만 보이고 날짜 안내는 없다', async () => {
+    const { key, need, user } = await mount([]);
+
+    await user.click(need(toyVentureGoR304ReportSubmitButton));
+
+    expect(key(toyVentureGoR304ReasonRequired)).not.toBeNull();
+    expect(key(toyVentureGoR304DateRequired)).toBeNull();
+  });
+
+  it('계산 기간이 없는 결과에서 학사일정이 틀렸어요 사유는 날짜 안내를 보이고 요청하지 않는다', async () => {
+    const { sent, need, user } = await mount([], unpublishedCalendar);
+
+    await user.click(need(toyVentureGoR304ReasonWrongSchedule));
+    await user.click(need(toyVentureGoR304ReportSubmitButton));
+
+    expect(sent).toHaveLength(0);
+    expect(need(toyVentureGoR304DateRequired).textContent).toBe('틀린 날짜를 골라 주세요');
   });
 });
 
