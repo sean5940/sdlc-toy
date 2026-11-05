@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   addDays,
   daysBetween,
+  formatKoreanDateLabel,
+  formatKoreanMonth,
   isIsoDate,
   isWeekend,
   koreanWeekdayName,
   koreanWeekdayShort,
+  monthsInPeriod,
   todayInSeoul,
   weekdayOf,
 } from './calendarDate';
@@ -103,5 +106,45 @@ describe('todayInSeoul', () => {
 
   it('잘못된 Date 를 받으면 빈 문자열을 돌려주고 던지지 않는다', () => {
     expect(todayInSeoul(new Date(NaN))).toBe('');
+  });
+});
+
+describe('formatKoreanDateLabel', () => {
+  it('formatKoreanDateLabel 은 월과 일을 0 없이 쓴다', () => {
+    expect(formatKoreanDateLabel('2027-05-04')).toBe('2027년 5월 4일');
+    expect(formatKoreanDateLabel('2027-12-31')).toBe('2027년 12월 31일');
+  });
+
+  it('formatKoreanDateLabel 은 형식이 틀린 날짜에 빈 문자열을 돌려준다', () => {
+    expect(formatKoreanDateLabel('2027-02-30')).toBe('');
+    expect(formatKoreanDateLabel('2027-5-4')).toBe('');
+    expect(formatKoreanDateLabel('')).toBe('');
+  });
+});
+
+describe('formatKoreanMonth', () => {
+  it('formatKoreanMonth 는 연과 월을 쓴다', () => {
+    expect(formatKoreanMonth(2027, 5)).toBe('2027년 5월');
+  });
+});
+
+describe('monthsInPeriod', () => {
+  it('monthsInPeriod 는 한 달 안 기간에 달 하나를 돌려준다', () => {
+    expect(monthsInPeriod('2027-05-01', '2027-05-31')).toEqual([{ year: 2027, month: 5 }]);
+  });
+
+  it('monthsInPeriod 는 해를 넘기는 기간의 달을 순서대로 돌려준다', () => {
+    expect(monthsInPeriod('2027-11-20', '2028-02-03')).toEqual([
+      { year: 2027, month: 11 },
+      { year: 2027, month: 12 },
+      { year: 2028, month: 1 },
+      { year: 2028, month: 2 },
+    ]);
+  });
+
+  it('monthsInPeriod 는 끝이 시작보다 앞서거나 형식이 틀리면 빈 배열을 돌려준다', () => {
+    expect(monthsInPeriod('2027-05-09', '2027-05-01')).toEqual([]);
+    expect(monthsInPeriod('abc', '2027-05-01')).toEqual([]);
+    expect(monthsInPeriod('2027-05-01', '2027-02-30')).toEqual([]);
   });
 });

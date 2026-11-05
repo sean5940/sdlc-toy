@@ -69,15 +69,34 @@ export function todayInSeoul(now: Date = new Date()): IsoDate {
   return isoOf(new Date(now.getTime() + SEOUL_OFFSET_MS));
 }
 
-// 아래 셋은 인터페이스 스텁이다. 신고 달력을 구현하는 task 가 몸통을 채운다.
+// 형식이 틀린 날짜는 빈 문자열이다. 월과 일은 0 을 채우지 않는다.
 export function formatKoreanDateLabel(date: IsoDate): string {
-  return '';
+  const m = ISO_FORMAT.exec(date);
+  if (m === null || !isIsoDate(date)) return '';
+  return `${Number(m[1])}년 ${Number(m[2])}월 ${Number(m[3])}일`;
 }
 
 export function formatKoreanMonth(year: number, month: number): string {
-  return '';
+  return `${year}년 ${month}월`;
 }
 
+// 시작 달부터 끝 달까지 달마다 하나씩 오름차순으로 돌려준다. 형식 오류나 끝이 시작보다 앞서면 빈 배열이다.
 export function monthsInPeriod(start: IsoDate, end: IsoDate): Array<{ year: number; month: number }> {
-  return [];
+  const s = ISO_FORMAT.exec(start);
+  const e = ISO_FORMAT.exec(end);
+  if (s === null || e === null || !isIsoDate(start) || !isIsoDate(end) || end < start) return [];
+  const result: Array<{ year: number; month: number }> = [];
+  let year = Number(s[1]);
+  let month = Number(s[2]);
+  const endYear = Number(e[1]);
+  const endMonth = Number(e[2]);
+  while (year < endYear || (year === endYear && month <= endMonth)) {
+    result.push({ year, month });
+    month += 1;
+    if (month > 12) {
+      month = 1;
+      year += 1;
+    }
+  }
+  return result;
 }

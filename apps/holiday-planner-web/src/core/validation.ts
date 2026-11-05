@@ -32,7 +32,9 @@ export function validateSignup(input: { email: string; consent: boolean }): Sign
 
 export type ReportProblem = 'reason_missing' | 'date_missing';
 
-// 인터페이스 스텁이다. 신고 화면을 구현하는 task 가 검사를 채운다.
+// 사유가 없으면 날짜는 보지 않고 reason_missing 만 돌려준다. 날짜는 틀린 학사일정 사유일 때만 필요하다.
 export function validateReport(input: { reason: ReportReason | null; wrongDate: IsoDate | null }): ReportProblem[] {
+  if (input.reason === null) return ['reason_missing'];
+  if (input.reason === 'wrong_schedule' && input.wrongDate === null) return ['date_missing'];
   return [];
 }
