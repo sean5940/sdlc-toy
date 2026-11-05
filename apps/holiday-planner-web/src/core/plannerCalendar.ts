@@ -1,10 +1,20 @@
 import { isIsoDate } from './calendarDate';
 import type { IsoDate } from './calendarDate';
 
+export interface ScheduleRow {
+  date: IsoDate;
+  category: string | null;
+  eventName: string | null;
+  grades: (string | null)[];
+  loadedAt: string | null;
+}
+
 export interface PlannerCalendar {
   scheduleEnd: IsoDate | null;
   schoolClosures: IsoDate[];
   holidays: IsoDate[];
+  // 없으면 옛 서버 응답이다.
+  scheduleRows?: ScheduleRow[];
 }
 
 function isIsoDateArray(value: unknown): value is IsoDate[] {

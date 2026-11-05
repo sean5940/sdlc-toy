@@ -68,3 +68,16 @@ export function koreanWeekdayName(date: IsoDate): string {
 export function todayInSeoul(now: Date = new Date()): IsoDate {
   return isoOf(new Date(now.getTime() + SEOUL_OFFSET_MS));
 }
+
+// 아래 셋은 인터페이스 스텁이다. 신고 달력을 구현하는 task 가 몸통을 채운다.
+export function formatKoreanDateLabel(date: IsoDate): string {
+  return '';
+}
+
+export function formatKoreanMonth(year: number, month: number): string {
+  return '';
+}
+
+export function monthsInPeriod(start: IsoDate, end: IsoDate): Array<{ year: number; month: number }> {
+  return [];
+}
