@@ -4,20 +4,20 @@ import { createMemoryPlannerStore } from '../../src/storage/plannerStore';
 import { currentPath } from '../../src/ui/MemoryPlannerApp';
 import {
   byUxKey,
-  toyVentureGoR201CalculateButton,
-  toyVentureGoR201ConsentAcceptButton,
-  toyVentureGoR201ConsentBanner,
-  toyVentureGoR201ConsentRejectButton,
-  toyVentureGoR201LeaveDaysInput,
-  toyVentureGoR201SchoolPickButton,
-  toyVentureGoR201SchoolSearchButton,
-  toyVentureGoR201SchoolSearchInput,
-  toyVentureGoR202PricingOpenButton,
-  toyVentureGoR203EmailInput,
-  toyVentureGoR203PrivacyCheckbox,
-  toyVentureGoR203PurchaseButton,
-  toyVentureGoR203SignupButton,
-  toyVentureGoR203SignupDone,
+  toyVentureGoR301CalculateButton,
+  toyVentureGoR301ConsentAcceptButton,
+  toyVentureGoR301ConsentBanner,
+  toyVentureGoR301ConsentRejectButton,
+  toyVentureGoR301LeaveDaysInput,
+  toyVentureGoR301SchoolPickButton,
+  toyVentureGoR301SchoolSearchButton,
+  toyVentureGoR301SchoolSearchInput,
+  toyVentureGoR302PricingOpenButton,
+  toyVentureGoR303EmailInput,
+  toyVentureGoR303PrivacyCheckbox,
+  toyVentureGoR303PurchaseButton,
+  toyVentureGoR303SignupButton,
+  toyVentureGoR303SignupDone,
 } from '../../src/ui/uxKeys';
 import { createFakeApi, el, expectPresent, mountApp, reenter, school } from './acceptanceHelpers';
 
@@ -31,23 +31,23 @@ describe('분석 동의', () => {
     const first = mountApp({ api });
     const { container, user } = first;
 
-    expectPresent(container, toyVentureGoR201ConsentAcceptButton);
-    await user.type(expectPresent(container, toyVentureGoR201SchoolSearchInput), '예시');
-    await user.click(expectPresent(container, toyVentureGoR201SchoolSearchButton));
-    await waitForKey(container, toyVentureGoR201SchoolPickButton);
-    await user.click(expectPresent(container, toyVentureGoR201SchoolPickButton));
+    expectPresent(container, toyVentureGoR301ConsentAcceptButton);
+    await user.type(expectPresent(container, toyVentureGoR301SchoolSearchInput), '예시');
+    await user.click(expectPresent(container, toyVentureGoR301SchoolSearchButton));
+    await waitForKey(container, toyVentureGoR301SchoolPickButton);
+    await user.click(expectPresent(container, toyVentureGoR301SchoolPickButton));
 
     expect(first.createTransport).toHaveBeenCalledTimes(0);
     expect(first.transport.sent).toEqual([]);
 
-    await user.click(expectPresent(container, toyVentureGoR201ConsentAcceptButton));
+    await user.click(expectPresent(container, toyVentureGoR301ConsentAcceptButton));
     await waitFor(() => expect(first.transport.sent.map((e) => e.name)).toEqual(['school_select_view']));
     expect(first.createTransport).toHaveBeenCalledTimes(1);
     expect(first.store.loadConsent()).toBe('granted');
 
     const second = reenter(first, { api: createFakeApi() });
     await waitFor(() => expect(second.transport.sent.map((e) => e.name)).toEqual(['school_select_view']));
-    expect(el(second.container, toyVentureGoR201ConsentBanner)).toBeNull();
+    expect(el(second.container, toyVentureGoR301ConsentBanner)).toBeNull();
   });
 
   it('TC-toy-venture-go-r2-027 거절하면 아무 이벤트도 나가지 않는다', async () => {
@@ -56,24 +56,24 @@ describe('분석 동의', () => {
     const first = mountApp({ store });
     const { container, user } = first;
 
-    expectPresent(container, toyVentureGoR201ConsentBanner);
-    await user.click(expectPresent(container, toyVentureGoR201ConsentRejectButton));
-    await user.type(expectPresent(container, toyVentureGoR201LeaveDaysInput), '2');
-    await user.click(expectPresent(container, toyVentureGoR201CalculateButton));
+    expectPresent(container, toyVentureGoR301ConsentBanner);
+    await user.click(expectPresent(container, toyVentureGoR301ConsentRejectButton));
+    await user.type(expectPresent(container, toyVentureGoR301LeaveDaysInput), '2');
+    await user.click(expectPresent(container, toyVentureGoR301CalculateButton));
     await waitFor(() => expect(currentPath()).toBe('/result'));
-    await user.click(expectPresent(container, toyVentureGoR202PricingOpenButton));
-    await user.click(expectPresent(container, toyVentureGoR203PurchaseButton));
-    await user.click(expectPresent(container, toyVentureGoR203PrivacyCheckbox));
-    await user.type(expectPresent(container, toyVentureGoR203EmailInput), 'parent@example.com');
-    await user.click(expectPresent(container, toyVentureGoR203SignupButton));
-    await waitForKey(container, toyVentureGoR203SignupDone);
+    await user.click(expectPresent(container, toyVentureGoR302PricingOpenButton));
+    await user.click(expectPresent(container, toyVentureGoR303PurchaseButton));
+    await user.click(expectPresent(container, toyVentureGoR303PrivacyCheckbox));
+    await user.type(expectPresent(container, toyVentureGoR303EmailInput), 'parent@example.com');
+    await user.click(expectPresent(container, toyVentureGoR303SignupButton));
+    await waitForKey(container, toyVentureGoR303SignupDone);
 
     expect(first.createTransport).toHaveBeenCalledTimes(0);
     expect(first.transport.sent).toEqual([]);
     expect(first.store.loadConsent()).toBe('denied');
 
     const second = reenter(first, { api: createFakeApi() });
-    expect(el(second.container, toyVentureGoR201ConsentBanner)).toBeNull();
+    expect(el(second.container, toyVentureGoR301ConsentBanner)).toBeNull();
     expect(second.createTransport).toHaveBeenCalledTimes(0);
   });
 });
