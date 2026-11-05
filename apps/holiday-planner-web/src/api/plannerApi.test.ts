@@ -99,12 +99,26 @@ describe('createHttpPlannerApi 경로와 본문', () => {
     });
   });
 
-  it('submitReport 는 POST /api/reports 에 reason 만 싣고 빈 204 본문을 받아들인다', async () => {
+  it('submitReport 는 날짜와 날짜 종류를 wrong_date 와 date_kind 로 바꿔 POST /api/reports 에 싣는다', async () => {
     const fetchImpl = recordingFetch(() => new Response(null, { status: 204 }));
     const api = createHttpPlannerApi({ fetchImpl, isOnline: () => true });
 
-    await expect(api.submitReport('wrong_schedule')).resolves.toBeUndefined();
-    expect(sentRequest(fetchImpl)).toEqual({ url: '/api/reports', method: 'POST', body: { reason: 'wrong_schedule' } });
+    await expect(
+      api.submitReport({ reason: 'wrong_schedule', wrongDate: '2027-05-04', dateKind: 'partial_grade' }),
+    ).resolves.toBeUndefined();
+    expect(sentRequest(fetchImpl)).toEqual({
+      url: '/api/reports',
+      method: 'POST',
+      body: { reason: 'wrong_schedule', wrong_date: '2027-05-04', date_kind: 'partial_grade' },
+    });
+  });
+
+  it('날짜 없이 보낸 신고는 wrong_date 와 date_kind 를 null 로 싣는다', async () => {
+    const fetchImpl = recordingFetch(() => new Response(null, { status: 204 }));
+    const api = createHttpPlannerApi({ fetchImpl, isOnline: () => true });
+
+    await api.submitReport({ reason: 'not_fit', wrongDate: null, dateKind: null });
+    expect(sentRequest(fetchImpl).body).toStrictEqual({ reason: 'not_fit', wrong_date: null, date_kind: null });
   });
 
   it('baseUrl 을 경로 앞에 붙이고 학교 코드는 URL 쿼리에 싣지 않는다', async () => {
@@ -243,7 +257,7 @@ describe('createHttpPlannerApi 실패 분류', () => {
         }),
       isOnline: () => true,
     });
-    const pending = rejectionOf(api.submitReport('other'));
+    const pending = rejectionOf(api.submitReport({ reason: 'other', wrongDate: null, dateKind: null }));
     await vi.advanceTimersByTimeAsync(10000);
     expect(await pending).toBeInstanceOf(PlannerServerError);
   });
