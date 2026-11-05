@@ -62,6 +62,24 @@ Map<String, Object> _schedule(List<(String, String)> rows) => {
   ],
 };
 
+Map<String, Object> _scheduleOf(List<Map<String, Object?>> rows) => {
+  'SchoolSchedule': [
+    {
+      'head': [
+        {'list_total_count': rows.length},
+      ],
+    },
+    {'row': rows},
+  ],
+};
+
+Future<NeisSchedule> _fetchOf(List<Map<String, Object?>> rows) =>
+    _source((request) async => _json(_scheduleOf(rows))).fetchSchedule(
+      _school,
+      const CalendarDate(2027, 4, 30),
+      const CalendarDate(2027, 10, 30),
+    );
+
 Map<String, Object> _noData(String service) => {
   service: [
     {
@@ -178,6 +196,79 @@ void main() {
     expect(schedule.lastDate, const CalendarDate(2027, 5, 9));
   });
 
+  test('학사일정 행의 아홉 칸이 모두 있으면 값 그대로 담고 학년 칸은 1학년부터 6학년 순서다', () async {
+    final schedule = await _fetchOf([
+      {
+        'AA_YMD': '20270504',
+        'SBTR_DD_SC_NM': '휴업일',
+        'EVENT_NM': '학년 체험학습 휴업',
+        'ONE_GRADE_EVENT_YN': 'Y',
+        'TW_GRADE_EVENT_YN': 'Y',
+        'THREE_GRADE_EVENT_YN': 'N',
+        'FR_GRADE_EVENT_YN': 'N',
+        'FIV_GRADE_EVENT_YN': 'Y',
+        'SIX_GRADE_EVENT_YN': 'N',
+        'LOAD_DTM': '20270428101500',
+      },
+    ]);
+
+    final row = schedule.rows.single;
+    expect(row.date, const CalendarDate(2027, 5, 4));
+    expect(row.category, '휴업일');
+    expect(row.eventName, '학년 체험학습 휴업');
+    expect(row.grades, ['Y', 'Y', 'N', 'N', 'Y', 'N']);
+    expect(row.loadedAt, '20270428101500');
+  });
+
+  test('학사일정 행에 날짜 말고 칸이 하나도 없으면 문자열 칸은 null 이고 학년 칸은 null 여섯 개다', () async {
+    final schedule = await _fetchOf([
+      {'AA_YMD': '20270501'},
+    ]);
+
+    final row = schedule.rows.single;
+    expect(row.date, const CalendarDate(2027, 5, 1));
+    expect(row.category, isNull);
+    expect(row.eventName, isNull);
+    expect(row.loadedAt, isNull);
+    expect(row.grades, [null, null, null, null, null, null]);
+  });
+
+  test('학사일정 행이 휴업일이 아니거나 날짜가 같거나 거꾸로 와도 받은 순서 그대로 모두 남는다', () async {
+    final schedule = await _fetchOf([
+      {'AA_YMD': '20270509', 'SBTR_DD_SC_NM': '해당없음', 'EVENT_NM': '가'},
+      {'AA_YMD': '20270503', 'SBTR_DD_SC_NM': '휴업일', 'EVENT_NM': '나'},
+      {'AA_YMD': '20270503', 'SBTR_DD_SC_NM': '휴업일', 'EVENT_NM': '다'},
+    ]);
+
+    expect(
+      [for (final r in schedule.rows) r.date],
+      [
+        const CalendarDate(2027, 5, 9),
+        const CalendarDate(2027, 5, 3),
+        const CalendarDate(2027, 5, 3),
+      ],
+    );
+    expect([for (final r in schedule.rows) r.eventName], ['가', '나', '다']);
+  });
+
+  test('학사일정 날짜가 거꾸로 와도 휴업일 모음과 마지막 날은 행 전체에서 구한다', () async {
+    final schedule = await _fetchOf([
+      {'AA_YMD': '20270509', 'SBTR_DD_SC_NM': '해당없음'},
+      {'AA_YMD': '20270503', 'SBTR_DD_SC_NM': '휴업일'},
+    ]);
+
+    expect(schedule.closures, {const CalendarDate(2027, 5, 3)});
+    expect(schedule.lastDate, const CalendarDate(2027, 5, 9));
+  });
+
+  test('학사일정 칸 값이 숫자이면 UpstreamFailure 를 던진다', () async {
+    await _expectFailure(
+      () => _fetchOf([
+        {'AA_YMD': '20270504', 'EVENT_NM': 123},
+      ]),
+    );
+  });
+
   test('학사일정 요청에 교육청 코드와 학교 코드와 yyyyMMdd 기간을 싣는다', () async {
     Map<String, String>? query;
     final source = _source((request) async {
@@ -197,7 +288,7 @@ void main() {
     expect(query!['AA_TO_YMD'], '20271030');
   });
 
-  test('학사일정이 INFO-200 자료 없음이면 휴업일은 비고 마지막 날은 null 이다', () async {
+  test('학사일정이 INFO-200 자료 없음이면 휴업일과 행은 비고 마지막 날은 null 이다', () async {
     final source = _source((request) async => _json(_noData('SchoolSchedule')));
 
     final schedule = await source.fetchSchedule(
@@ -207,6 +298,7 @@ void main() {
     );
 
     expect(schedule.closures, isEmpty);
+    expect(schedule.rows, isEmpty);
     expect(schedule.lastDate, isNull);
   });
 
