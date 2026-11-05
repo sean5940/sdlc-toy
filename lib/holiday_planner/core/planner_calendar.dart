@@ -16,6 +16,27 @@ Set<CalendarDate> _dateSet(Object? value, String key) {
   };
 }
 
+String? _nullableString(Object? value, String key) {
+  if (value != null && value is! String) {
+    throw FormatException('$key 는 문자열이나 null 이어야 합니다', value);
+  }
+  return value as String?;
+}
+
+List<ScheduleRow> _scheduleRows(Object? value) {
+  if (value == null) return const [];
+  if (value is! List) {
+    throw FormatException('scheduleRows 는 목록이어야 합니다', value);
+  }
+  return [
+    for (final item in value)
+      if (item is Map<String, Object?>)
+        ScheduleRow.fromJson(item)
+      else
+        throw FormatException('scheduleRows 의 항목이 객체가 아닙니다', item),
+  ];
+}
+
 class ScheduleRow {
   const ScheduleRow({
     required this.date,
@@ -25,14 +46,26 @@ class ScheduleRow {
     required this.loadedAt,
   });
 
-  /// 스텁이라 날짜만 채운 빈 값을 돌려준다. 몸통은 scheduleRows 를 싣는 task 가 구현한다.
-  factory ScheduleRow.fromJson(Map<String, Object?> json) => const ScheduleRow(
-    date: CalendarDate(1970, 1, 1),
-    category: null,
-    eventName: null,
-    grades: [],
-    loadedAt: null,
-  );
+  /// `date` 는 문자열이어야 한다. `category`·`eventName`·`loadedAt` 은 키가 없거나 null 이면
+  /// null 이다. `grades` 는 문자열 또는 null 의 목록이며 길이는 검사하지 않는다.
+  /// 타입이 틀리면 [FormatException].
+  factory ScheduleRow.fromJson(Map<String, Object?> json) {
+    final date = json['date'];
+    if (date is! String) {
+      throw FormatException('date 는 문자열이어야 합니다', date);
+    }
+    final grades = json['grades'];
+    if (grades is! List) {
+      throw FormatException('grades 는 목록이어야 합니다', grades);
+    }
+    return ScheduleRow(
+      date: CalendarDate.parse(date),
+      category: _nullableString(json['category'], 'category'),
+      eventName: _nullableString(json['eventName'], 'eventName'),
+      grades: [for (final item in grades) _nullableString(item, 'grades 의 항목')],
+      loadedAt: _nullableString(json['loadedAt'], 'loadedAt'),
+    );
+  }
 
   final CalendarDate date;
   final String? category;
@@ -40,7 +73,13 @@ class ScheduleRow {
   final List<String?> grades;
   final String? loadedAt;
 
-  Map<String, Object?> toJson() => const <String, Object?>{};
+  Map<String, Object?> toJson() => {
+    'date': date.toIso(),
+    'category': category,
+    'eventName': eventName,
+    'grades': grades,
+    'loadedAt': loadedAt,
+  };
 }
 
 class PlannerCalendar {
@@ -61,6 +100,7 @@ class PlannerCalendar {
       scheduleEnd: end == null ? null : CalendarDate.parse(end as String),
       schoolClosures: _dateSet(json['schoolClosures'], 'schoolClosures'),
       holidays: _dateSet(json['holidays'], 'holidays'),
+      scheduleRows: _scheduleRows(json['scheduleRows']),
     );
   }
 
@@ -73,6 +113,7 @@ class PlannerCalendar {
     'scheduleEnd': scheduleEnd?.toIso(),
     'schoolClosures': _isoList(schoolClosures),
     'holidays': _isoList(holidays),
+    'scheduleRows': [for (final r in scheduleRows) r.toJson()],
   };
 }
 

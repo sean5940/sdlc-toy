@@ -26,35 +26,99 @@ abstract interface class ReportStore {
   Future<int> deleteAll();
 }
 
-/// 스텁이다. 문서를 쓰는 몸통은 신고 접수 경로를 만드는 task 가 구현한다.
+const String _collectionId = 'schedule_reports';
+const int _listPageSize = 300;
+
 class FirestoreReportStore implements ReportStore {
   FirestoreReportStore({required this.firestore, required this.projectId});
 
   final FirestoreApi firestore;
   final String projectId;
 
-  @override
-  Future<void> add(ScheduleReport report) async {}
+  String get _parent => 'projects/$projectId/databases/(default)/documents';
 
   @override
-  Future<int> count() async => 0;
+  Future<void> add(ScheduleReport report) async {
+    await firestore.projects.databases.documents.createDocument(
+      Document(
+        fields: {
+          'reason': Value(stringValue: report.reason),
+          'wrong_date': _nullableString(report.wrongDate?.toIso()),
+          'date_kind': _nullableString(report.dateKind),
+          'received_on': Value(stringValue: report.receivedOn.toIso()),
+        },
+      ),
+      _parent,
+      _collectionId,
+    );
+  }
 
   @override
-  Future<int> deleteAll() async => 0;
+  Future<int> count() async {
+    var total = 0;
+    String? pageToken;
+    do {
+      final page = await _list(pageToken);
+      total += page.documents?.length ?? 0;
+      pageToken = page.nextPageToken;
+    } while (pageToken != null && pageToken.isNotEmpty);
+    return total;
+  }
+
+  /// 지우면서 pageToken 을 따르면 문서를 건너뛰므로 빈 쪽이 나올 때까지 첫 쪽부터 다시 읽는다.
+  @override
+  Future<int> deleteAll() async {
+    var deleted = 0;
+    while (true) {
+      final documents = (await _list(null)).documents ?? const <Document>[];
+      if (documents.isEmpty) return deleted;
+      for (final document in documents) {
+        await firestore.projects.databases.documents.delete(document.name!);
+        deleted++;
+      }
+    }
+  }
+
+  Value _nullableString(String? value) => value == null
+      ? Value(nullValue: 'NULL_VALUE')
+      : Value(stringValue: value);
+
+  Future<ListDocumentsResponse> _list(String? pageToken) =>
+      firestore.projects.databases.documents.list(
+        _parent,
+        _collectionId,
+        mask_fieldPaths: ['reason'],
+        pageSize: _listPageSize,
+        pageToken: pageToken,
+      );
 }
 
-/// 스텁이다. 문서를 모으는 몸통은 신고 접수 경로를 만드는 task 가 구현한다.
 class InMemoryReportStore implements ReportStore {
   InMemoryReportStore();
 
-  List<Map<String, Object?>> get documents => const [];
+  final List<Map<String, Object?>> _documents = [];
+
+  List<Map<String, Object?>> get documents => [
+    for (final document in _documents) Map.of(document),
+  ];
 
   @override
-  Future<void> add(ScheduleReport report) async {}
+  Future<void> add(ScheduleReport report) async {
+    _documents.add({
+      'reason': report.reason,
+      'wrong_date': report.wrongDate?.toIso(),
+      'date_kind': report.dateKind,
+      'received_on': report.receivedOn.toIso(),
+    });
+  }
 
   @override
-  Future<int> count() async => 0;
+  Future<int> count() async => _documents.length;
 
   @override
-  Future<int> deleteAll() async => 0;
+  Future<int> deleteAll() async {
+    final deleted = _documents.length;
+    _documents.clear();
+    return deleted;
+  }
 }

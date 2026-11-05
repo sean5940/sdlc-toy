@@ -6,6 +6,7 @@ import 'package:sdlc_toy/holiday_planner/core/planner_calendar.dart';
 import 'package:sdlc_toy/holiday_planner/core/school.dart';
 import 'package:sdlc_toy/holiday_planner/server/api_handler.dart';
 import 'package:sdlc_toy/holiday_planner/server/preregistration_store.dart';
+import 'package:sdlc_toy/holiday_planner/server/report_store.dart';
 import 'package:sdlc_toy/holiday_planner/server/server_logger.dart';
 import 'package:sdlc_toy/holiday_planner/server/sources.dart';
 import 'package:shelf/shelf.dart';
@@ -24,6 +25,7 @@ class _FakeNeis implements NeisSource {
     const CalendarDate(2027, 5, 4),
   };
   CalendarDate? lastDate = const CalendarDate(2027, 5, 4);
+  List<NeisScheduleRow> rows = const [];
   bool failSchedule = false;
   final List<({CalendarDate from, CalendarDate to})> scheduleCalls = [];
 
@@ -44,7 +46,7 @@ class _FakeNeis implements NeisSource {
   ) async {
     if (failSchedule) throw const UpstreamFailure();
     scheduleCalls.add((from: from, to: to));
-    return NeisSchedule(closures: closures, lastDate: lastDate);
+    return NeisSchedule(closures: closures, lastDate: lastDate, rows: rows);
   }
 }
 
@@ -67,6 +69,7 @@ class _Rig {
       neis: neis,
       holidays: holidays,
       preregistrations: InMemoryPreregistrationStore(),
+      reports: InMemoryReportStore(),
       logger: RecordingServerLogger(),
       siteBaseUrl: Uri.parse('https://example.test'),
       today: () => const CalendarDate(2027, 5, 1),
@@ -145,6 +148,85 @@ void main() {
 
     expect(response.statusCode, 200);
     expect((await _bodyOf(response))['scheduleEnd'], isNull);
+  });
+
+  test('학교 일정 행은 기간 밖 행과 같은 날짜 두 행까지 받은 순서 그대로 scheduleRows 에 실린다', () async {
+    final rig = _Rig();
+    rig.neis.rows = [
+      const NeisScheduleRow(
+        date: CalendarDate(2027, 5, 4),
+        category: '휴업일',
+        eventName: '학년 체험학습 휴업',
+        grades: ['Y', 'Y', 'N', 'N', 'N', 'N'],
+        loadedAt: '20270428101500',
+      ),
+      const NeisScheduleRow(
+        date: CalendarDate(2027, 5, 4),
+        category: null,
+        eventName: '재량휴업일 안내',
+        grades: [null, null, null, null, null, null],
+        loadedAt: null,
+      ),
+      const NeisScheduleRow(
+        date: CalendarDate(2029, 1, 2),
+        category: '행사',
+        eventName: '조회 기간 밖 행사',
+        grades: ['N', 'N', 'N', 'N', 'N', 'N'],
+        loadedAt: '20270420090000',
+      ),
+      const NeisScheduleRow(
+        date: CalendarDate(2027, 4, 1),
+        category: '행사',
+        eventName: '시작일보다 앞선 행사',
+        grades: ['N', 'N', 'N', 'N', 'N', 'N'],
+        loadedAt: '20270420090000',
+      ),
+    ];
+
+    final response = await rig.calendar(_request());
+
+    expect((await _bodyOf(response))['scheduleRows'], [
+      {
+        'date': '2027-05-04',
+        'category': '휴업일',
+        'eventName': '학년 체험학습 휴업',
+        'grades': ['Y', 'Y', 'N', 'N', 'N', 'N'],
+        'loadedAt': '20270428101500',
+      },
+      {
+        'date': '2027-05-04',
+        'category': null,
+        'eventName': '재량휴업일 안내',
+        'grades': [null, null, null, null, null, null],
+        'loadedAt': null,
+      },
+      {
+        'date': '2029-01-02',
+        'category': '행사',
+        'eventName': '조회 기간 밖 행사',
+        'grades': ['N', 'N', 'N', 'N', 'N', 'N'],
+        'loadedAt': '20270420090000',
+      },
+      {
+        'date': '2027-04-01',
+        'category': '행사',
+        'eventName': '시작일보다 앞선 행사',
+        'grades': ['N', 'N', 'N', 'N', 'N', 'N'],
+        'loadedAt': '20270420090000',
+      },
+    ]);
+  });
+
+  test('학교 일정 행이 없으면 scheduleRows 는 빈 목록이고 지난 세 칸 값은 그대로다', () async {
+    final rig = _Rig();
+
+    final response = await rig.calendar(_request());
+
+    final body = await _bodyOf(response);
+    expect(body['scheduleRows'], isEmpty);
+    expect(body['scheduleEnd'], '2027-05-04');
+    expect(body['schoolClosures'], ['2027-05-03', '2027-05-04']);
+    expect(body['holidays'], contains('2027-05-05'));
   });
 
   test('외부 일정 조회가 실패하면 502 upstream 이다', () async {
