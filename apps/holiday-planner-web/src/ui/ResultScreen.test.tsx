@@ -217,15 +217,19 @@ describe('ResultScreen 분석 이벤트', () => {
     expect(sent('plan_calculated')).toHaveLength(1);
   });
 
-  it('계산 이벤트는 지역 코드와 학교급과 연차 일수와 가장 긴 연휴 일수 네 개만 싣는다', async () => {
+  it('계산 이벤트는 지역 코드와 학교급과 연차 일수와 가장 긴 연휴 일수에 새 칸 셋을 더한 일곱 개만 싣는다', async () => {
     const { open, sent } = mountWithSpy(mayCalendar);
     await open(2);
 
+    // 새 칸 셋은 스텁 값이다. 결과 화면을 바꾸는 task 가 실제 값으로 바꾼다.
     expect(sent('plan_calculated')[0]?.[1]).toEqual({
       region_code: 'B10',
       school_level: 'elementary',
       leave_days: 2,
       max_streak_days: 5,
+      closure_days: 0,
+      partial_grade_days: 0,
+      data_load_date: 'unknown',
     });
   });
 

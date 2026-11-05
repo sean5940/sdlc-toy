@@ -440,6 +440,10 @@ export function ResultScreen(): React.JSX.Element | null {
       school_level: result.school.level,
       leave_days: result.leaveDays,
       max_streak_days: result.plan?.days ?? 0,
+      // 스텁 값이다. 결과 화면을 바꾸는 task 가 분류 결과에서 실제 값을 채운다.
+      closure_days: 0,
+      partial_grade_days: 0,
+      data_load_date: 'unknown',
     };
     analytics.logEvent(planCalculatedEvent, { ...params });
   }, [result, analytics]);
@@ -1089,4 +1093,13 @@ export function SiteFooter(props: { screen: FrameScreen }): React.JSX.Element {
       </div>
     </footer>
   );
+}
+
+// 인터페이스 스텁이다. 신고 달력을 구현하는 task 가 몸통을 채운다.
+export function ReportCalendar(props: {
+  period: { start: IsoDate; end: IsoDate } | null;
+  selected: IsoDate | null;
+  onSelect(date: IsoDate): void;
+}): React.JSX.Element | null {
+  return null;
 }
