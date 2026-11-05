@@ -17,6 +17,7 @@ import { PlannerOffline } from '../api/plannerApi';
 import type { ReportReason } from '../api/plannerApi';
 import { addDays } from '../core/calendarDate';
 import type { IsoDate } from '../core/calendarDate';
+import { closureLines, partialLines } from '../core/scheduleClassifier';
 import { schoolLevelLabel } from '../core/school';
 import type { School } from '../core/school';
 import { isSearchableQuery, normalizeSearchQuery, parseLeaveDays, validateSignup } from '../core/validation';
@@ -24,6 +25,7 @@ import type { SignupProblem } from '../core/validation';
 import type { ConsentChoice } from '../storage/plannerStore';
 import { DateStrip } from './DateStrip';
 import { usePlanner } from './PlannerProvider';
+import { ScheduleLists } from './ResultSections';
 import {
   toyVentureGoR302AlertTitle,
   toyVentureGoR302BreakRange,
@@ -414,6 +416,7 @@ export function ResultScreen(): React.JSX.Element | null {
             </span>
           </p>
           <p {...uxKey(toyVentureGoR302LeaveUsed)}>연차 {plan.leaveDates.length}일 사용</p>
+          <ScheduleLists closureLines={closureLines(result.view)} partialLines={partialLines(result.view)} />
         </>
       )}
       <p {...uxKey(toyVentureGoR302SchoolNotice)} className="text-sm">
