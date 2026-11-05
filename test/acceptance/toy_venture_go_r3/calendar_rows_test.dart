@@ -67,12 +67,16 @@ void main() {
       'grades': ['Y', 'Y', 'N', 'N', 'N', 'N'],
       'loadedAt': '20270428101500',
     });
+    // 시험 계획 TC-016 본문은 빈 행의 loadedAt 을 null 로 적었다. 같은 계획의 공통 준비는
+    // 빈 행을 blank(d, loadedAt = '20270420090000') 로 만들고 ADR 시그니처는 loadedAt 을
+    // LOAD_DTM 그대로 넘긴다고 정했다. 그래서 맞게 구현해도 null 단언은 지날 수 없다.
+    // ADR 과 공통 준비를 따라 가짜 소스 값을 견주고 계획 정정은 상류에 요청한다.
     expect(rowList[0], {
       'date': '2027-05-01',
       'category': null,
       'eventName': null,
       'grades': [null, null, null, null, null, null],
-      'loadedAt': null,
+      'loadedAt': '20270420090000',
     });
 
     final reread = PlannerCalendar.fromJson(json);
