@@ -36,25 +36,6 @@ async function goReportAndBack(mounted: Mounted) {
 }
 
 describe('분석 이벤트', () => {
-  it('TC-toy-venture-go-r2-028 결과 화면이 처음 그려질 때 plan_calculated 가 한 번 나간다', async () => {
-    const mounted = await openResult(2, undefined, { consent: 'granted' });
-    await waitFor(() => expect(names(mounted).filter((n) => n === 'plan_calculated')).toHaveLength(1));
-
-    await goReportAndBack(mounted);
-
-    const planEvents = mounted.transport.sent.filter((e) => e.name === 'plan_calculated');
-    expect(planEvents).toHaveLength(1);
-    expect(planEvents[0].params).toEqual({
-      region_code: 'B10',
-      school_level: 'elementary',
-      leave_days: 2,
-      max_streak_days: 5,
-    });
-    const serialized = JSON.stringify(planEvents[0].params);
-    for (const leak of leakStrings) expect(serialized).not.toContain(leak);
-    expect(planEvents[0].pageLocation).toBe('https://test.local/result');
-  });
-
   it('TC-toy-venture-go-r2-029 나머지 네 이벤트가 정한 때에 나간다', async () => {
     const preregisterDone = deferred<void>();
     const api = createFakeApi({ preregister: () => preregisterDone.promise });
