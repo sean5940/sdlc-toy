@@ -207,7 +207,7 @@ batch 를 끝낸 워커가 여기에 옮겨 적는다. 채팅으로만 보고하
 
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
-| 1 | | | | |
+| 1 | V2 충족 · static (Grep `submitReport(report: ReportPayload): Promise<void>` plannerApi.ts:37 1줄, `ReportArg` src 전체 0건. 전체 래퍼의 typecheck·lint 오류 0건)<br>V3 충족 · unit 전체 래퍼 `GATE_VERIFY_RESULT=green` tests_run=281 (batch 1 은 키보드·달 넘김 시험 대상 아님)<br>V4 충족 · widget r2 회귀 인수 시험 10개 파일 `--only` 로 `GATE_PARTIAL_RESULT=green files=10`<br>V1·V5 이 batch 매핑 아님(V1 은 batch 2·4, V5 는 batch 4) | skip: 이 worktree 에 `.planning/graphify-out/graph.json` 이 없다(get_neighbors 가 graph.json not found 로 거절). 대신 Grep 으로 셌다. `submitReport` 호출은 `screens.tsx` 한 곳이고 `ReportArg` 는 `plannerApi.ts` 안에서만 쓰였다(5 이하, 호환 전략 불필요). 대조군: 같은 Grep 이 `ResultScreen` 을 `MemoryPlannerApp.tsx`·`app/result/page.tsx`·`screens.tsx` 에서 찾았다 | 판별자: `plannerApi.ts` 본문을 `{ reason: report.reason }` 로 임시로 되돌림 → `plannerApi.test.ts` 두 시험이 red(`GATE_PARTIAL_RESULT=red`, wrong_date·date_kind 누락), 원복 뒤 green | 테스트: src/api/plannerApi.test.ts ← V4(요청 본문 계약) — 케이스 2개 / 경계값 0·단위 변환 1·판정 순서 0·null 빈값 1·화면 동작 0<br>테스트 이름: 제목 3개 대조, 걸린 것 없음<br>케이스 판단: 시나리오 2개 = 케이스 2개, 모두 V·결함 종류 대응<br>주석 문체: 직역·의인화·자리 0건 (이 batch 가 더한 주석 없음. 옛 과도기 주석 블록은 지움) |
 
 ## N. Notes
 

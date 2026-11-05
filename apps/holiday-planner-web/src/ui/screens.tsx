@@ -610,7 +610,7 @@ export function ReportScreen(): React.JSX.Element {
   const send = async (picked: ReportReason): Promise<void> => {
     setReport({ status: 'sending' });
     try {
-      await api.submitReport(picked);
+      await api.submitReport({ reason: picked, wrongDate: null, dateKind: null });
       setReport({ status: 'done' });
     } catch (err) {
       setReport({ status: 'error', offline: err instanceof PlannerOffline });
