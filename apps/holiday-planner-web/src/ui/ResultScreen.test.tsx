@@ -11,14 +11,14 @@ import { PlannerProvider, usePlanner } from './PlannerProvider';
 import { ResultScreen } from './screens';
 import {
   byUxKey,
-  toyVentureGoR202AlertTitle,
-  toyVentureGoR202BreakRange,
-  toyVentureGoR202LeaveDates,
-  toyVentureGoR202LeaveUsed,
-  toyVentureGoR202PricingOpenButton,
-  toyVentureGoR202ReportLink,
-  toyVentureGoR202SchoolNotice,
-  toyVentureGoR202UnpublishedNote,
+  toyVentureGoR302AlertTitle,
+  toyVentureGoR302BreakRange,
+  toyVentureGoR302LeaveDates,
+  toyVentureGoR302LeaveUsed,
+  toyVentureGoR302PricingOpenButton,
+  toyVentureGoR302ReportLink,
+  toyVentureGoR302SchoolNotice,
+  toyVentureGoR302UnpublishedNote,
 } from './uxKeys';
 
 const school: School = {
@@ -132,23 +132,23 @@ describe('ResultScreen 빈 결과와 미공개 표시', () => {
     const { open, key, container } = mount({ scheduleEnd: null, schoolClosures: [], holidays: [] }, 2);
     await open();
 
-    expect(key(toyVentureGoR202BreakRange)).toBeNull();
-    expect(key(toyVentureGoR202LeaveDates)).toBeNull();
-    expect(key(toyVentureGoR202LeaveUsed)).toBeNull();
-    expect(key(toyVentureGoR202UnpublishedNote)).toBeNull();
+    expect(key(toyVentureGoR302BreakRange)).toBeNull();
+    expect(key(toyVentureGoR302LeaveDates)).toBeNull();
+    expect(key(toyVentureGoR302LeaveUsed)).toBeNull();
+    expect(key(toyVentureGoR302UnpublishedNote)).toBeNull();
     expect(container.querySelector('li[data-date]')).toBeNull();
-    expect(key(toyVentureGoR202SchoolNotice)).not.toBeNull();
-    expect(key(toyVentureGoR202ReportLink)).not.toBeNull();
-    expect(key(toyVentureGoR202AlertTitle)).not.toBeNull();
-    expect(key(toyVentureGoR202PricingOpenButton)).not.toBeNull();
+    expect(key(toyVentureGoR302SchoolNotice)).not.toBeNull();
+    expect(key(toyVentureGoR302ReportLink)).not.toBeNull();
+    expect(key(toyVentureGoR302AlertTitle)).not.toBeNull();
+    expect(key(toyVentureGoR302PricingOpenButton)).not.toBeNull();
   });
 
   it('연차 0일 결과에서는 날짜 목록 대신 연차 없이 쉬는 구간이라는 안내가 보인다', async () => {
     const { open, key } = mount(mayCalendar, 0);
     await open();
 
-    expect(key(toyVentureGoR202LeaveDates)?.textContent).toBe('연차 없이 쉬는 구간이에요');
-    expect(key(toyVentureGoR202LeaveUsed)?.textContent).toBe('연차 0일 사용');
+    expect(key(toyVentureGoR302LeaveDates)?.textContent).toBe('연차 없이 쉬는 구간이에요');
+    expect(key(toyVentureGoR302LeaveUsed)?.textContent).toBe('연차 0일 사용');
   });
 });
 
@@ -244,7 +244,7 @@ describe('ResultScreen 분석 이벤트', () => {
     const { open, container, sent, paths } = mountWithSpy(mayCalendar);
     await open(2);
 
-    fireEvent.click(container.querySelector(byUxKey(toyVentureGoR202ReportLink))!);
+    fireEvent.click(container.querySelector(byUxKey(toyVentureGoR302ReportLink))!);
 
     expect(sent('schedule_report_click')).toHaveLength(1);
     expect(paths[paths.length - 1]).toBe('/report');
