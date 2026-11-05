@@ -80,4 +80,14 @@ describe('ScheduleLists 목록 줄의 날짜 칸과 이름 칸', () => {
     expect(row?.textContent).toBe('2027-05-03');
     expect(row?.children).toHaveLength(1);
   });
+
+  it('행사 이름이 없는 일부 학년 줄은 날짜 칸에 날짜가 이름 칸에 학년이 들어가고 요소 문구는 원문 줄과 같다', () => {
+    const { items } = mount([], ['2027-05-04(1·2학년)']);
+
+    const row = items(toyVentureGoR302PartialItem)[0];
+    const [dateCell, nameCell] = Array.from(row?.children ?? []);
+    expect(dateCell?.textContent).toBe('2027-05-04');
+    expect(nameCell?.textContent).toBe('(1·2학년)');
+    expect(row?.textContent).toBe('2027-05-04(1·2학년)');
+  });
 });

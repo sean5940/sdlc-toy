@@ -14,17 +14,19 @@ import {
   uxKey,
 } from './uxKeys';
 
-const listLinePattern = /^(\d{4}-\d{2}-\d{2}(?: ~ \d{4}-\d{2}-\d{2})?)(?: (.+))?$/;
+// 이름 없는 일부 학년 줄은 날짜 바로 뒤에 「(1·2학년)」 이 공백 없이 붙어서 공백을 선택으로 두고 따로 잡는다.
+const listLinePattern = /^(\d{4}-\d{2}-\d{2}(?: ~ \d{4}-\d{2}-\d{2})?)( ?)(.*)$/;
 
 // 목록 줄 문구를 날짜 칸과 이름 칸으로 나눈다. 날짜로 시작하지 않으면 줄 전체를 이름 칸에 둔다.
-function splitListLine(line: string): { dates: string; name: string } {
+// spaced 는 원문에 날짜와 이름 사이 공백이 있었는지다. 요소 문구가 원문 줄과 같게 그 공백만 되살린다.
+function splitListLine(line: string): { dates: string; name: string; spaced: boolean } {
   const match = listLinePattern.exec(line);
-  if (match === null) return { dates: '', name: line };
-  return { dates: match[1] ?? '', name: match[2] ?? '' };
+  if (match === null) return { dates: '', name: line, spaced: false };
+  return { dates: match[1] ?? '', name: match[3] ?? '', spaced: match[2] === ' ' };
 }
 
 function ListRow(props: { line: string; itemKey: string; partial: boolean }): React.JSX.Element {
-  const { dates, name } = splitListLine(props.line);
+  const { dates, name, spaced } = splitListLine(props.line);
   return (
     <li {...uxKey(props.itemKey)} className="flex min-w-0 gap-2">
       <span className="w-[104px] shrink-0 tabular-nums">
@@ -36,7 +38,7 @@ function ListRow(props: { line: string; itemKey: string; partial: boolean }): Re
       </span>
       {name === '' ? null : (
         <>
-          {' '}
+          {spaced ? ' ' : null}
           <span className="min-w-0 flex-1 break-words">{name}</span>
         </>
       )}
