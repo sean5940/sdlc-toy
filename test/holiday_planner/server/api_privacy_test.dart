@@ -7,6 +7,7 @@ import 'package:sdlc_toy/holiday_planner/core/calendar_date.dart';
 import 'package:sdlc_toy/holiday_planner/core/school.dart';
 import 'package:sdlc_toy/holiday_planner/server/api_handler.dart';
 import 'package:sdlc_toy/holiday_planner/server/preregistration_store.dart';
+import 'package:sdlc_toy/holiday_planner/server/report_store.dart';
 import 'package:sdlc_toy/holiday_planner/server/server_logger.dart';
 import 'package:sdlc_toy/holiday_planner/server/sources.dart';
 import 'package:shelf/shelf.dart';
@@ -82,6 +83,7 @@ void main() {
       neis: neis,
       holidays: _FakeHolidays(),
       preregistrations: InMemoryPreregistrationStore(),
+      reports: InMemoryReportStore(),
       logger: logger,
       siteBaseUrl: Uri.parse('https://example.test'),
       today: () => const CalendarDate(2027, 5, 1),
@@ -174,6 +176,7 @@ void main() {
       neis: HttpNeisSource(client: mock, apiKey: _neisKey),
       holidays: HttpKasiHolidaySource(client: mock, serviceKey: _kasiKey),
       preregistrations: InMemoryPreregistrationStore(),
+      reports: InMemoryReportStore(),
       logger: RecordingServerLogger(),
       siteBaseUrl: Uri.parse('https://example.test'),
       today: () => const CalendarDate(2027, 5, 1),
@@ -209,6 +212,7 @@ void main() {
       neis: HttpNeisSource(client: failing, apiKey: _neisKey),
       holidays: HttpKasiHolidaySource(client: failing, serviceKey: _kasiKey),
       preregistrations: InMemoryPreregistrationStore(),
+      reports: InMemoryReportStore(),
       logger: RecordingServerLogger(),
       siteBaseUrl: Uri.parse('https://example.test'),
       today: () => const CalendarDate(2027, 5, 1),

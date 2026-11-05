@@ -25,7 +25,7 @@ Handler createApiHandler({
   required PreregistrationStore preregistrations,
   required ServerLogger logger,
   required Uri siteBaseUrl,
-  ReportStore? reports,
+  required ReportStore reports,
   CalendarDate Function()? today,
 }) {
   final clock = today ?? _koreaToday;
@@ -36,6 +36,7 @@ Handler createApiHandler({
       neis,
       holidays,
       preregistrations,
+      reports,
       siteBaseUrl,
       clock,
     );
@@ -54,6 +55,7 @@ Future<_Outcome> _dispatch(
   NeisSource neis,
   HolidaySource holidays,
   PreregistrationStore preregistrations,
+  ReportStore reports,
   Uri siteBaseUrl,
   CalendarDate Function() today,
 ) async {
