@@ -185,12 +185,14 @@ export function countLeaks(log: Ga4Entry[], needles: string[]): number {
 }
 
 // 요청마다 URL 쿼리와 본문 줄을 따로 떼어 디코딩한 글자 조각. 이벤트 하나의 매개변수가 한 조각에 모인다.
+// gtag.js 는 본문 마지막 줄 끝을 공백으로 채워 보내므로 줄마다 앞뒤 공백을 걷어 낸다.
 export function ga4Chunks(log: Ga4Entry[]): string[] {
   const chunks: string[] = [];
   for (const entry of log) {
-    chunks.push(safeDecode(new URL(entry.url).search.replace(/^\?/, '')));
+    chunks.push(safeDecode(new URL(entry.url).search.replace(/^\?/, '')).trim());
     for (const line of (entry.postData ?? '').split('\n')) {
-      if (line) chunks.push(safeDecode(line));
+      const trimmed = line.trim();
+      if (trimmed) chunks.push(safeDecode(trimmed));
     }
   }
   return chunks;
@@ -284,12 +286,18 @@ export function elementTexts(html: string, id: string): string[] {
 }
 
 // 학교를 찾아 고르고 연차를 넣어 계산한 뒤 결과 화면까지 간다. 페이지는 '/' 에서 시작해야 한다.
+// 같은 context 에서 다시 연 페이지는 고른 학교가 되살아나 그 줄에 「고르기」 대신 「고른 학교」 가 보인다
+// (brief 「UX 요지」). 그때는 고르기를 건너뛰고 고른 학교 표시만 확인한다.
 export async function e2eCalculate(page: Page, leave = 2): Promise<void> {
   await page.locator(ux('01.school_search_input')).fill('예시');
   await page.locator(ux('01.school_search_button')).click();
-  await expect(page.locator(ux('01.school_pick_button')).first()).toBeVisible();
-  await page.locator(ux('01.school_pick_button')).first().click();
-  await expect(page.locator(ux('01.selected_school_label'))).toContainText(school.name);
+  const pick = page.locator(ux('01.school_pick_button')).first();
+  const selected = page.locator(ux('01.selected_school_label'));
+  await expect(pick.or(selected).first()).toBeVisible();
+  if (await pick.isVisible()) {
+    await pick.click();
+  }
+  await expect(selected).toContainText(school.name);
   await page.locator(ux('01.leave_days_input')).fill(String(leave));
   await page.locator(ux('01.calculate_button')).click();
   await expectPath(page, '/result');
