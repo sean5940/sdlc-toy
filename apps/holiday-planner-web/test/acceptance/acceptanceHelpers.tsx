@@ -12,7 +12,7 @@ import type { PlannerCalendar } from '../../src/core/plannerCalendar';
 import type { School } from '../../src/core/school';
 import { createMemoryPlannerStore, type ConsentChoice, type PlannerStore } from '../../src/storage/plannerStore';
 import { MemoryPlannerApp, currentPath } from '../../src/ui/MemoryPlannerApp';
-import { byUxKey, toyVentureGoR201CalculateButton, toyVentureGoR201LeaveDaysInput } from '../../src/ui/uxKeys';
+import { byUxKey, toyVentureGoR301CalculateButton, toyVentureGoR301LeaveDaysInput } from '../../src/ui/uxKeys';
 
 export const today = '2027-05-01';
 
@@ -228,9 +228,9 @@ export async function openResult(
   store.saveSchool(school);
   const api = options.api ?? createFakeApi({ fetchCalendar: () => Promise.resolve(calendar) });
   const mounted = mountApp({ ...options, api, store, initialPath: '/' });
-  const input = expectPresent(mounted.container, toyVentureGoR201LeaveDaysInput);
+  const input = expectPresent(mounted.container, toyVentureGoR301LeaveDaysInput);
   await mounted.user.type(input, String(leave));
-  const button = expectPresent(mounted.container, toyVentureGoR201CalculateButton);
+  const button = expectPresent(mounted.container, toyVentureGoR301CalculateButton);
   await mounted.user.click(button);
   await waitFor(() => expect(currentPath()).toBe('/result'));
   return mounted;
