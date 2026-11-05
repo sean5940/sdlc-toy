@@ -222,6 +222,24 @@ describe('createApiGuideDataSource', () => {
     expect(calls.filter((p) => p === '/api/schools/lookup')).toHaveLength(11);
     expect((error as Error).message).toContain('11곳');
     expect((error as Error).message).toContain('학사일정 HTTP 500 11건');
+    expect((error as Error).message).not.toContain('비밀');
+    expect((error as Error).message).not.toContain('70000');
+  });
+
+  it('동시에 여러 곳을 받을 때도 1% 를 넘으면 진행 중이던 요청까지만 보내고 멈춘다', async () => {
+    const codes = codesOf(1000);
+    const { fetchImpl, calls } = fakeFetch(codes, { calendarBroken: codes });
+
+    await expect(
+      createApiGuideDataSource({
+        origin: 'https://api.test.local',
+        fetchImpl,
+        concurrency: 5,
+        retryDelaysMs: retryNow,
+      }).load(builtOn),
+    ).rejects.toThrow('1% 를 넘어');
+    // 11곳째 실패가 나올 때 이미 출발한 요청 최대 4곳까지만 더 간다.
+    expect(calls.filter((p) => p === '/api/schools/lookup').length).toBeLessThanOrEqual(11 + 4);
   });
 
   it('멈춘 오류 메시지에는 실패 종류만 있고 학교 이름과 코드가 없다', async () => {
