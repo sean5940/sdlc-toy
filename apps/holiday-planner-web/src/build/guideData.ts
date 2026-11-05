@@ -34,6 +34,18 @@ function sleep(ms: number): Promise<void> {
   return new Promise((done) => setTimeout(done, ms));
 }
 
+class HttpStatusError extends Error {
+  constructor(readonly status: number) {
+    super(`응답이 실패했습니다(HTTP ${status})`);
+  }
+}
+
+// 빌드 로그에 남길 실패 종류다. 오류 메시지에는 요청 주소가 섞일 수 있어 상태 코드나 오류 이름만 쓴다.
+function failureKind(error: unknown): string {
+  if (error instanceof HttpStatusError) return `HTTP ${error.status}`;
+  return error instanceof Error ? error.name : 'unknown';
+}
+
 // 실패(던짐·non-2xx·본문 읽기 실패·시간 초과)는 retryDelaysMs 만큼 기다리며 다시 보낸다.
 // allowNotFound 이면 404 는 재시도하지 않고 notFound 로 돌려준다. 끝까지 실패하면 던진다.
 async function requestWithRetry<T>(
@@ -45,7 +57,7 @@ async function requestWithRetry<T>(
     try {
       const response = await send(AbortSignal.timeout(options.timeoutMs));
       if (options.allowNotFound && response.status === 404) return notFound;
-      if (!response.ok) throw new Error('응답이 실패했습니다');
+      if (!response.ok) throw new HttpStatusError(response.status);
       return await read(response);
     } catch (error) {
       const delay = options.retryDelaysMs[attempt];
@@ -72,6 +84,9 @@ async function mapPool<T, R>(items: readonly T[], concurrency: number, work: (it
 
 // 빌드 때 서버에서 초등학교 목록과 학사일정을 받는다. 학교 하나가 끝내 실패하면 그 학교만 뺀다.
 // 빠진 학교가 (초등학교로 확인된 학교 + 조회에 실패한 학교)의 1% 를 넘으면 던져 빌드를 멈춘다.
+// 그 분모는 목록의 학교 수를 넘지 않는다. 그래서 빠진 학교가 목록의 1% 를 넘는 순간 결과가 정해지고
+// 남은 학교에는 요청을 보내지 않고 바로 멈춘다. 서버가 학교마다 실패하면 재시도 대기가 쌓여
+// S6 빌드가 30분 제한을 넘겼다(2026-11-05). 지금은 몇 분 안에 실패 종류를 적고 멈춘다.
 export function createApiGuideDataSource(options: {
   origin: string;
   fetchImpl?: typeof fetch;
@@ -79,6 +94,8 @@ export function createApiGuideDataSource(options: {
   timeoutMs?: number;
   listTimeoutMs?: number;
   retryDelaysMs?: readonly number[];
+  progressEvery?: number;
+  log?: (line: string) => void;
 }): GuideDataSource {
   // 운영 서버는 학교 목록(약 1만 2천 곳) 사이트맵을 만드는 데 15~18초가 걸린다. 목록만 따로 60초를 준다.
   // 학교마다 조회와 학사일정 요청이 하나씩이라 동시 8개로는 S6 빌드 시간 제한(30분)을 넘어 24개로 돌린다.
@@ -89,6 +106,8 @@ export function createApiGuideDataSource(options: {
     timeoutMs = 10000,
     listTimeoutMs = 60000,
     retryDelaysMs = [1000, 2000, 4000],
+    progressEvery = 1000,
+    log = (line: string) => console.log(line),
   } = options;
 
   return {
@@ -121,7 +140,17 @@ export function createApiGuideDataSource(options: {
       let confirmed = 0;
       let lookupFailures = 0;
       let calendarFailures = 0;
-      const entries = await mapPool(codes, concurrency, async (schoolCode): Promise<GuideSchool | null> => {
+      let done = 0;
+      // 실패 종류별 건수다. 멈출 때 오류 메시지에 그대로 적는다.
+      const failureKinds = new Map<string, number>();
+      const startedAt = Date.now();
+      const missingLimit = maxMissingRatio * codes.length;
+      const overLimit = () => lookupFailures + calendarFailures > missingLimit;
+      const failed = (stage: string, error: unknown) => {
+        const key = `${stage} ${failureKind(error)}`;
+        failureKinds.set(key, (failureKinds.get(key) ?? 0) + 1);
+      };
+      const work = async (schoolCode: string): Promise<GuideSchool | null> => {
         let school: School;
         try {
           const found = await requestWithRetry(
@@ -131,11 +160,13 @@ export function createApiGuideDataSource(options: {
           );
           if (found === notFound) {
             lookupFailures += 1;
+            failed('학교 조회', new HttpStatusError(404));
             return null;
           }
           school = found;
-        } catch {
+        } catch (error) {
           lookupFailures += 1;
+          failed('학교 조회', error);
           return null;
         }
         if (!guideSchoolLevels.includes(school.level)) return null;
@@ -148,14 +179,32 @@ export function createApiGuideDataSource(options: {
           );
           if (calendar === notFound) throw new Error('학사일정을 받지 못했습니다');
           return { school, calendar };
-        } catch {
+        } catch (error) {
           calendarFailures += 1;
+          failed('학사일정', error);
           return null;
         }
+      };
+      const entries = await mapPool(codes, concurrency, async (schoolCode): Promise<GuideSchool | null> => {
+        // 결과가 이미 정해졌으면 남은 학교는 요청 없이 건너뛴다.
+        if (overLimit()) return null;
+        const entry = await work(schoolCode);
+        done += 1;
+        if (done % progressEvery === 0) {
+          const seconds = Math.round((Date.now() - startedAt) / 1000);
+          log(`안내 데이터 ${done}/${codes.length}곳 받음(${seconds}초, 빠진 학교 ${lookupFailures + calendarFailures}곳)`);
+        }
+        return entry;
       });
 
       const schools = entries.filter((entry): entry is GuideSchool => entry !== null);
       const missing = lookupFailures + calendarFailures;
+      if (overLimit()) {
+        const kinds = [...failureKinds].map(([kind, count]) => `${kind} ${count}건`).join(', ');
+        throw new Error(
+          `안내 페이지 대상에서 빠진 학교 ${missing}곳이 목록 ${codes.length}곳의 1% 를 넘어 ${done}곳에서 멈췄습니다(${kinds})`,
+        );
+      }
       const denominator = confirmed + lookupFailures;
       // 분모가 0 이면 나눗셈이 NaN 이 돼 통과해 버린다. 대상 학교가 하나도 없는 목록은 못 받은 것으로 본다.
       if (denominator === 0) throw new Error('안내 페이지 대상 학교가 하나도 없습니다');
