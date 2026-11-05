@@ -134,7 +134,7 @@ export function llmsText(base: URL, guide: GuideData): string {
     `- [서비스 안내](${absoluteUrl(base, '/about')})`,
     '',
     `초등학교 ${guide.schools.length}곳의 재량휴업일·방학과 함께 쉬려면 필요한 연차를 ${absoluteUrl(base, '/schools/')}학교코드 주소에 정리했어요.`,
-    '안내 페이지마다 일부 학년만 쉬는 날을 따로 모았고 학사일정을 NEIS 에서 받은 날짜(NEIS 자료 날짜)를 적었어요.',
+    '안내 페이지마다 일부 학년만 쉬는 날을 따로 모았어요. 학사일정을 NEIS 에서 받은 날짜(NEIS 자료 날짜)를 알면 함께 적었어요.',
     '',
   ].join('\n');
 }

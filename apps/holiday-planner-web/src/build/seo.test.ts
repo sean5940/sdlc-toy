@@ -135,7 +135,7 @@ describe('sitemap·robots·llms.txt', () => {
     const text = llmsText(base, data);
 
     expect(text).toContain(
-      '안내 페이지마다 일부 학년만 쉬는 날을 따로 모았고 학사일정을 NEIS 에서 받은 날짜(NEIS 자료 날짜)를 적었어요.',
+      '안내 페이지마다 일부 학년만 쉬는 날을 따로 모았어요. 학사일정을 NEIS 에서 받은 날짜(NEIS 자료 날짜)를 알면 함께 적었어요.',
     );
   });
 });
