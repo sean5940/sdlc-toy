@@ -1,6 +1,7 @@
 import type { IsoDate } from '../core/calendarDate';
 import { calendarFromJson } from '../core/plannerCalendar';
 import type { PlannerCalendar } from '../core/plannerCalendar';
+import type { DateKind } from '../core/scheduleClassifier';
 import { schoolFromJson } from '../core/school';
 import type { School } from '../core/school';
 
@@ -22,12 +23,25 @@ export class PlannerServerError extends PlannerApiError {
 
 export type ReportReason = 'wrong_schedule' | 'not_fit' | 'other';
 
+export interface ReportPayload {
+  reason: ReportReason;
+  wrongDate: IsoDate | null;
+  dateKind: DateKind | null;
+}
+
+// 과도기 꼴이다. 뜻하는 값은 ReportPayload | ReportReason 이다.
+// 합집합으로 두면 QA 인수 시험 헬퍼(test/acceptance/acceptanceHelpers.tsx)의 가짜 API 가
+// 인자를 ReportReason[] 에 넣는 줄에서 타입 오류가 나서 any 로 둔다.
+// 신고 화면을 바꾸는 task 가 이 별칭을 지우고 매개변수를 ReportPayload 로 좁힌다.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type ReportArg = any;
+
 export interface PlannerApi {
   searchSchools(normalizedQuery: string): Promise<School[]>;
   lookupSchool(schoolCode: string): Promise<School | null>;
   fetchCalendar(school: School, from: IsoDate): Promise<PlannerCalendar>;
   preregister(email: string): Promise<void>;
-  submitReport(reason: ReportReason): Promise<void>;
+  submitReport(report: ReportArg): Promise<void>;
 }
 
 const defaultTimeoutMs = 10000;
@@ -136,6 +150,8 @@ export function createHttpPlannerApi(options?: {
     fetchCalendar: (school, from) =>
       post('/api/calendar', { school, from }, async (r) => calendarFromJson(await r.json())),
     preregister: (email) => post('/api/preregistrations', { email, consent: true }, ignoreBody),
-    submitReport: (reason) => post('/api/reports', { reason }, ignoreBody),
+    // 보내는 본문은 지금처럼 사유 하나다. 날짜와 종류는 신고 화면을 바꾸는 task 가 싣는다.
+    submitReport: (report: ReportPayload | ReportReason) =>
+      post('/api/reports', { reason: typeof report === 'string' ? report : report.reason }, ignoreBody),
   };
 }
