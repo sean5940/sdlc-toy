@@ -32,7 +32,7 @@ export interface Ga4Entry {
 }
 
 export function ux(id: string): string {
-  return `[data-ux-key="ux.toy_venture_go_r2.${id}"]`;
+  return `[data-ux-key="ux.toy_venture_go_r3.${id}"]`;
 }
 
 // /api/** 요청을 가로채 정해진 응답을 주고 받은 요청을 쌓는다.
@@ -145,7 +145,7 @@ export async function signup(page: Page): Promise<void> {
 
 // 처음 받은 HTML 에서 data-ux-key 요소의 글자를 뽑는다. 스크립트를 돌리지 않으므로 정규식으로 읽는다.
 export function elementTexts(html: string, id: string): string[] {
-  const key = `ux.toy_venture_go_r2.${id}`.replace(/\./g, '\\.');
+  const key = `ux.toy_venture_go_r3.${id}`.replace(/\./g, '\\.');
   const pattern = new RegExp(`<([a-zA-Z0-9]+)[^>]*data-ux-key="${key}"[^>]*>([\\s\\S]*?)</\\1>`, 'g');
   const texts: string[] = [];
   for (const match of html.matchAll(pattern)) {

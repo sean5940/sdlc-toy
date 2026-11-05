@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { parseLeaveDays } from '../../src/core/validation';
 import { currentPath } from '../../src/ui/MemoryPlannerApp';
 import {
-  toyVentureGoR201CalculateButton,
-  toyVentureGoR201LeaveDaysHint,
-  toyVentureGoR201LeaveDaysInput,
+  toyVentureGoR301CalculateButton,
+  toyVentureGoR301LeaveDaysHint,
+  toyVentureGoR301LeaveDaysInput,
 } from '../../src/ui/uxKeys';
 import { attempt, createFakeApi, el, expectPresent, mountApp, reenter, school, text } from './acceptanceHelpers';
 import { waitFor } from '@testing-library/react';
@@ -17,15 +17,15 @@ describe('연차 일수 입력', () => {
     const api = createFakeApi();
     const first = mountApp({ api, store, initialPath: '/' });
 
-    const input = expectPresent(first.container, toyVentureGoR201LeaveDaysInput);
-    const button = expectPresent(first.container, toyVentureGoR201CalculateButton);
+    const input = expectPresent(first.container, toyVentureGoR301LeaveDaysInput);
+    const button = expectPresent(first.container, toyVentureGoR301CalculateButton);
     for (const invalid of ['-1', '26', '2.5']) {
       await first.user.clear(input);
       await first.user.type(input, invalid);
       await first.user.click(button);
       expect(currentPath(), `${invalid} 입력 뒤 경로`).toBe('/');
       expect(api.calls.fetchCalendar, `${invalid} 입력 뒤 달력 요청`).toHaveLength(0);
-      expect(text(el(first.container, toyVentureGoR201LeaveDaysHint)), `${invalid} 힌트`).toBe(
+      expect(text(el(first.container, toyVentureGoR301LeaveDaysHint)), `${invalid} 힌트`).toBe(
         '0~25 사이 정수로 넣어 주세요',
       );
     }
@@ -36,8 +36,8 @@ describe('연차 일수 입력', () => {
     await waitFor(() => expect(currentPath()).toBe('/result'));
 
     const second = reenter(first, { api: createFakeApi(), initialPath: '/' });
-    const secondInput = expectPresent(second.container, toyVentureGoR201LeaveDaysInput);
-    const secondButton = expectPresent(second.container, toyVentureGoR201CalculateButton);
+    const secondInput = expectPresent(second.container, toyVentureGoR301LeaveDaysInput);
+    const secondButton = expectPresent(second.container, toyVentureGoR301CalculateButton);
     await second.user.type(secondInput, '25');
     await second.user.click(secondButton);
     await waitFor(() => expect(currentPath()).toBe('/result'));

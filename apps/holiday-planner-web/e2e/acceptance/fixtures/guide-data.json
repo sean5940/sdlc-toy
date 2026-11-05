@@ -12,7 +12,18 @@
       "calendar": {
         "scheduleEnd": "2027-05-09",
         "schoolClosures": ["2027-05-03", "2027-05-04"],
-        "holidays": ["2027-05-05"]
+        "holidays": ["2027-05-05"],
+        "scheduleRows": [
+          { "date": "2027-05-01", "category": null, "eventName": null, "grades": [null, null, null, null, null, null], "loadedAt": "20270420090000" },
+          { "date": "2027-05-02", "category": null, "eventName": null, "grades": [null, null, null, null, null, null], "loadedAt": "20270420090000" },
+          { "date": "2027-05-03", "category": "휴업일", "eventName": "재량휴업일", "grades": ["Y", "Y", "Y", "Y", "Y", "Y"], "loadedAt": "20270420090000" },
+          { "date": "2027-05-04", "category": "휴업일", "eventName": "학년 체험학습 휴업", "grades": ["Y", "Y", "N", "N", "N", "N"], "loadedAt": "20270428101500" },
+          { "date": "2027-05-05", "category": null, "eventName": null, "grades": [null, null, null, null, null, null], "loadedAt": "20270420090000" },
+          { "date": "2027-05-06", "category": "기타구분", "eventName": "학교 행사", "grades": ["Y", "Y", "Y", "Y", "Y", "Y"], "loadedAt": "20270420090000" },
+          { "date": "2027-05-07", "category": null, "eventName": null, "grades": [null, null, null, null, null, null], "loadedAt": "20270420090000" },
+          { "date": "2027-05-08", "category": null, "eventName": null, "grades": [null, null, null, null, null, null], "loadedAt": "20270420090000" },
+          { "date": "2027-05-09", "category": null, "eventName": null, "grades": [null, null, null, null, null, null], "loadedAt": "20270420090000" }
+        ]
       }
     },
     {

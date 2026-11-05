@@ -2,13 +2,13 @@ import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { isSearchableQuery, minSearchLength, normalizeSearchQuery } from '../../src/core/validation';
 import {
-  toyVentureGoR201SchoolPickButton,
-  toyVentureGoR201SchoolResultList,
-  toyVentureGoR201SchoolSearchButton,
-  toyVentureGoR201SchoolSearchInput,
-  toyVentureGoR201SearchEmpty,
-  toyVentureGoR201SearchHint,
-  toyVentureGoR201SelectedSchoolLabel,
+  toyVentureGoR301SchoolPickButton,
+  toyVentureGoR301SchoolResultList,
+  toyVentureGoR301SchoolSearchButton,
+  toyVentureGoR301SchoolSearchInput,
+  toyVentureGoR301SearchEmpty,
+  toyVentureGoR301SearchHint,
+  toyVentureGoR301SelectedSchoolLabel,
 } from '../../src/ui/uxKeys';
 import type { School } from '../../src/core/school';
 import {
@@ -45,15 +45,15 @@ describe('학교 검색', () => {
     });
     const { container, user } = mountApp({ api });
 
-    const input = expectPresent(container, toyVentureGoR201SchoolSearchInput) as HTMLInputElement;
-    const button = expectPresent(container, toyVentureGoR201SchoolSearchButton);
+    const input = expectPresent(container, toyVentureGoR301SchoolSearchInput) as HTMLInputElement;
+    const button = expectPresent(container, toyVentureGoR301SchoolSearchButton);
     await user.type(input, '한빛 초등학교');
     await user.click(button);
     // 목록 줄은 목록 요소의 직계 자식으로 센다. 줄 단위 Key 가 없어 태그(li 등)를 가정하지 않는다.
-    await waitFor(() => expect(all(container, toyVentureGoR201SchoolPickButton)).toHaveLength(2));
-    const list = expectPresent(container, toyVentureGoR201SchoolResultList);
+    await waitFor(() => expect(all(container, toyVentureGoR301SchoolPickButton)).toHaveLength(2));
+    const list = expectPresent(container, toyVentureGoR301SchoolResultList);
     const firstLines = Array.from(list.children).map((row) => text(row as HTMLElement));
-    const firstPickCount = all(container, toyVentureGoR201SchoolPickButton).length;
+    const firstPickCount = all(container, toyVentureGoR301SchoolPickButton).length;
     const valueAfterFirst = input.value;
 
     await user.clear(input);
@@ -61,8 +61,8 @@ describe('학교 검색', () => {
     await user.click(button);
     // 두 번째 응답이 반영된 뒤에 읽어야 첫 목록이 그대로 남은 것과 구별된다.
     await waitFor(() => expect(api.calls.searchSchools).toHaveLength(2));
-    await waitFor(() => expect(all(container, toyVentureGoR201SchoolPickButton)).toHaveLength(2));
-    const secondList = expectPresent(container, toyVentureGoR201SchoolResultList);
+    await waitFor(() => expect(all(container, toyVentureGoR301SchoolPickButton)).toHaveLength(2));
+    const secondList = expectPresent(container, toyVentureGoR301SchoolResultList);
     const secondLines = Array.from(secondList.children).map((row) => text(row as HTMLElement));
 
     expect(api.calls.searchSchools).toEqual(['한빛초등학교', '한빛초등학교']);
@@ -86,14 +86,14 @@ describe('학교 검색', () => {
     const api = createFakeApi();
     const { container, user } = mountApp({ api });
 
-    const input = expectPresent(container, toyVentureGoR201SchoolSearchInput);
-    const button = expectPresent(container, toyVentureGoR201SchoolSearchButton);
+    const input = expectPresent(container, toyVentureGoR301SchoolSearchInput);
+    const button = expectPresent(container, toyVentureGoR301SchoolSearchButton);
     await user.type(input, ' 한 ');
     await user.click(button);
 
-    expect(text(el(container, toyVentureGoR201SearchHint))).toBe('두 글자 이상 넣어 주세요');
+    expect(text(el(container, toyVentureGoR301SearchHint))).toBe('두 글자 이상 넣어 주세요');
     expect(api.calls.searchSchools).toHaveLength(0);
-    expect(el(container, toyVentureGoR201SchoolResultList)).toBeNull();
+    expect(el(container, toyVentureGoR301SchoolResultList)).toBeNull();
     expect(attempt(() => isSearchableQuery(' 한 '))).toBe(false);
     expect(attempt(() => isSearchableQuery('한 빛'))).toBe(true);
     expect(minSearchLength).toBe(2);
@@ -103,35 +103,35 @@ describe('학교 검색', () => {
     const api = createFakeApi({ searchSchools: async () => [] });
     const { container, user } = mountApp({ api });
 
-    const input = expectPresent(container, toyVentureGoR201SchoolSearchInput);
-    const button = expectPresent(container, toyVentureGoR201SchoolSearchButton);
+    const input = expectPresent(container, toyVentureGoR301SchoolSearchInput);
+    const button = expectPresent(container, toyVentureGoR301SchoolSearchButton);
     await user.type(input, '없는학교');
     await user.click(button);
-    await waitFor(() => expect(el(container, toyVentureGoR201SearchEmpty)).not.toBeNull());
+    await waitFor(() => expect(el(container, toyVentureGoR301SearchEmpty)).not.toBeNull());
 
-    expect(text(el(container, toyVentureGoR201SearchEmpty))).toBe(
+    expect(text(el(container, toyVentureGoR301SearchEmpty))).toBe(
       '찾는 학교가 없어요. 학교 이름을 다시 확인해 주세요',
     );
-    expect(all(container, toyVentureGoR201SchoolPickButton)).toHaveLength(0);
+    expect(all(container, toyVentureGoR301SchoolPickButton)).toHaveLength(0);
   });
 
   it('TC-toy-venture-go-r2-004 다시 들어오면 고른 학교가 골라져 있다', async () => {
     const api = createFakeApi({ searchSchools: async () => [school] });
     const first = mountApp({ api });
 
-    const input = expectPresent(first.container, toyVentureGoR201SchoolSearchInput);
-    const button = expectPresent(first.container, toyVentureGoR201SchoolSearchButton);
+    const input = expectPresent(first.container, toyVentureGoR301SchoolSearchInput);
+    const button = expectPresent(first.container, toyVentureGoR301SchoolSearchButton);
     await first.user.type(input, '예시');
     await first.user.click(button);
     await waitFor(() =>
-      expect(el(first.container, toyVentureGoR201SchoolPickButton)).not.toBeNull(),
+      expect(el(first.container, toyVentureGoR301SchoolPickButton)).not.toBeNull(),
     );
-    const pick = expectPresent(first.container, toyVentureGoR201SchoolPickButton);
+    const pick = expectPresent(first.container, toyVentureGoR301SchoolPickButton);
     await first.user.click(pick);
 
     const second = reenter(first, { api: createFakeApi() });
 
-    expect(text(el(second.container, toyVentureGoR201SelectedSchoolLabel))).toContain('예시초등학교');
+    expect(text(el(second.container, toyVentureGoR301SelectedSchoolLabel))).toContain('예시초등학교');
     expect(second.api.calls.searchSchools).toHaveLength(0);
     expect(second.store.loadSchool()?.schoolCode).toBe('7010001');
   });
