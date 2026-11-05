@@ -90,15 +90,6 @@ export function planBreak(input: PlanInput & { leaveDays: number }): BreakPlan |
   };
 }
 
-export type DayKind = 'weekend' | 'holiday' | 'closure' | 'school';
-
-export function dayKind(date: IsoDate, input: PlanInput): DayKind {
-  if (input.holidays.includes(date)) return 'holiday';
-  if (isWeekend(date)) return 'weekend';
-  if (input.schoolClosures.includes(date)) return 'closure';
-  return 'school';
-}
-
 export interface BreakHint {
   start: IsoDate;
   end: IsoDate;
@@ -122,31 +113,4 @@ export function breakHints(input: PlanInput & { minDays?: number }): BreakHint[]
     });
   }
   return hints;
-}
-
-export type ClosureEntry =
-  | { kind: 'closure'; date: IsoDate }
-  | { kind: 'vacation'; start: IsoDate; end: IsoDate };
-
-const VACATION_MIN_WEEKDAYS = 5;
-
-export function closureEntries(input: PlanInput): ClosureEntry[] {
-  const days = periodDays(input);
-  const closures = new Set(input.schoolClosures);
-  // 평일 휴업일의 기간 안 인덱스(오름차순, 중복 없음)
-  const weekdayClosures = days.flatMap((d, i) => (!d.parentOff && closures.has(d.date) ? [i] : []));
-  const groups: number[][] = [];
-  for (const index of weekdayClosures) {
-    const group = groups[groups.length - 1];
-    const prev = group?.[group.length - 1];
-    // 두 평일 휴업일 사이가 모두 주말·공휴일이면 같은 묶음이다.
-    const connected = prev !== undefined && days.slice(prev + 1, index).every((d) => d.parentOff);
-    if (group !== undefined && connected) group.push(index);
-    else groups.push([index]);
-  }
-  return groups.flatMap((group): ClosureEntry[] =>
-    group.length >= VACATION_MIN_WEEKDAYS
-      ? [{ kind: 'vacation', start: days[group[0]!]!.date, end: days[group[group.length - 1]!]!.date }]
-      : group.map((i): ClosureEntry => ({ kind: 'closure', date: days[i]!.date })),
-  );
 }

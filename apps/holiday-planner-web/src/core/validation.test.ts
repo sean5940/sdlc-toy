@@ -4,6 +4,7 @@ import {
   minSearchLength,
   normalizeSearchQuery,
   parseLeaveDays,
+  validateReport,
   validateSignup,
 } from './validation';
 
@@ -78,5 +79,25 @@ describe('validateSignup', () => {
     for (const email of ['a b@x.com', 'a@b', 'a@.com']) {
       expect(validateSignup({ email, consent: true })).toEqual(['invalid_email']);
     }
+  });
+});
+
+describe('validateReport', () => {
+  it('사유가 없으면 날짜가 있어도 없어도 reason_missing 만 돌려준다', () => {
+    expect(validateReport({ reason: null, wrongDate: null })).toEqual(['reason_missing']);
+    expect(validateReport({ reason: null, wrongDate: '2027-05-04' })).toEqual(['reason_missing']);
+  });
+
+  it('틀린 학사일정 사유에 날짜가 없으면 date_missing 이다', () => {
+    expect(validateReport({ reason: 'wrong_schedule', wrongDate: null })).toEqual(['date_missing']);
+  });
+
+  it('틀린 학사일정 사유에 날짜가 있으면 문제가 없다', () => {
+    expect(validateReport({ reason: 'wrong_schedule', wrongDate: '2027-05-04' })).toEqual([]);
+  });
+
+  it('맞지 않아요·기타 사유는 날짜가 없어도 문제가 없다', () => {
+    expect(validateReport({ reason: 'not_fit', wrongDate: null })).toEqual([]);
+    expect(validateReport({ reason: 'other', wrongDate: null })).toEqual([]);
   });
 });

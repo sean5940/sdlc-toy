@@ -1,10 +1,11 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
-import { breakHints, closureEntries } from '../core/breakPlanner';
-import { isIsoDate, koreanWeekdayName, todayInSeoul } from '../core/calendarDate';
+import { breakHints } from '../core/breakPlanner';
+import { isIsoDate, todayInSeoul } from '../core/calendarDate';
 import type { IsoDate } from '../core/calendarDate';
 import { calendarFromJson } from '../core/plannerCalendar';
 import type { PlannerCalendar } from '../core/plannerCalendar';
+import { classifySchedule, closureLines, partialLines, planInputOf } from '../core/scheduleClassifier';
 import { schoolFromJson } from '../core/school';
 import type { School, SchoolLevel } from '../core/school';
 import { buildApiOrigin } from './apiOrigin';
@@ -194,6 +195,17 @@ const guideDataCache = new Map<string, Promise<GuideData>>();
 
 const defaultDiskCachePath = '.next/cache/holiday-guide-data.json';
 
+// 새 서버는 NEIS 행이 없는 학교에도 scheduleRows: [] 를 준다. 어느 학교에도 이 칸이 없으면 옛 서버다.
+function hasScheduleRows(data: GuideData): boolean {
+  return data.schools.some((entry) => entry.calendar.scheduleRows !== undefined);
+}
+
+function assertServerHasScheduleRows(data: GuideData): void {
+  if (!hasScheduleRows(data)) {
+    throw new Error('guide build: server has no scheduleRows');
+  }
+}
+
 // API 에서 받은 안내 데이터를 파일에 한 번 적고 같은 기준일·주소면 그 파일을 읽는다.
 // next build 는 페이지 수집과 내보내기를 여러 worker 프로세스로 돌려 메모리 cache 를 나누지 못한다.
 // worker 마다 학교 1만 2천 곳을 다시 받으면 페이지 하나가 60초 제한을 넘는다(2026-10-31 S6 운영 빌드).
@@ -206,12 +218,15 @@ export async function loadApiGuideDataWithDiskCache(
   try {
     const saved = JSON.parse(await readFile(cachePath, 'utf8')) as { origin?: unknown; builtOn?: unknown };
     if (saved.origin === origin && saved.builtOn === builtOn) {
-      return await createFixtureGuideDataSource(cachePath).load(builtOn);
+      const cached = await createFixtureGuideDataSource(cachePath).load(builtOn);
+      // 이 검사가 생기기 전 빌드가 남긴 옛 응답 cache 는 쓰지 않고 서버에서 다시 받는다.
+      if (hasScheduleRows(cached)) return cached;
     }
   } catch {
     // 파일이 없거나 깨졌으면 새로 받는다.
   }
   const data = await source.load(builtOn);
+  assertServerHasScheduleRows(data);
   await mkdir(dirname(cachePath), { recursive: true });
   // 다른 worker 가 반쯤 쓴 파일을 읽지 않게 임시 파일에 쓴 뒤 이름을 바꾼다.
   const tmp = `${cachePath}.${process.pid}.tmp`;
@@ -256,18 +271,12 @@ export interface GuideLines {
   dataDate: IsoDate | null;
 }
 
-// partials·dataDate 는 스텁 값이다. 안내 페이지를 바꾸는 task 가 분류 결과로 채운다.
 export function guideLines(data: GuideSchool, builtOn: IsoDate): GuideLines {
-  const input = { today: builtOn, ...data.calendar };
-  const closures = closureEntries(input).map((entry) =>
-    entry.kind === 'closure'
-      ? `${entry.date} ${koreanWeekdayName(entry.date)} 재량휴업일`
-      : `${entry.start} ~ ${entry.end} 방학`,
-  );
-  const breaks = breakHints({ ...input, minDays: 3 }).map((hint) =>
+  const view = classifySchedule({ today: builtOn, calendar: data.calendar, level: data.school.level });
+  const breaks = breakHints({ ...planInputOf(view, data.calendar, builtOn), minDays: 3 }).map((hint) =>
     hint.leaveNeeded === 0
       ? `${hint.start} ~ ${hint.end}, 연차 없이 함께 쉬어요`
       : `${hint.start} ~ ${hint.end}, 연차 ${hint.leaveNeeded}일이면 함께 쉬어요`,
   );
-  return { closures, partials: [], breaks, dataDate: null };
+  return { closures: closureLines(view), partials: partialLines(view), breaks, dataDate: view.dataLoadDate };
 }
