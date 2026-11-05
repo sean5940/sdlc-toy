@@ -16,11 +16,39 @@ Set<CalendarDate> _dateSet(Object? value, String key) {
   };
 }
 
+class ScheduleRow {
+  const ScheduleRow({
+    required this.date,
+    required this.category,
+    required this.eventName,
+    required this.grades,
+    required this.loadedAt,
+  });
+
+  /// 스텁이라 날짜만 채운 빈 값을 돌려준다. 몸통은 scheduleRows 를 싣는 task 가 구현한다.
+  factory ScheduleRow.fromJson(Map<String, Object?> json) => const ScheduleRow(
+    date: CalendarDate(1970, 1, 1),
+    category: null,
+    eventName: null,
+    grades: [],
+    loadedAt: null,
+  );
+
+  final CalendarDate date;
+  final String? category;
+  final String? eventName;
+  final List<String?> grades;
+  final String? loadedAt;
+
+  Map<String, Object?> toJson() => const <String, Object?>{};
+}
+
 class PlannerCalendar {
   const PlannerCalendar({
     required this.scheduleEnd,
     required this.schoolClosures,
     required this.holidays,
+    this.scheduleRows = const [],
   });
 
   /// 키가 없거나 타입이 틀리면 [FormatException].
@@ -39,6 +67,7 @@ class PlannerCalendar {
   final CalendarDate? scheduleEnd;
   final Set<CalendarDate> schoolClosures;
   final Set<CalendarDate> holidays;
+  final List<ScheduleRow> scheduleRows;
 
   Map<String, Object?> toJson() => {
     'scheduleEnd': scheduleEnd?.toIso(),
