@@ -317,4 +317,6 @@ export async function submitDated(
 
 afterEach(() => {
   vi.restoreAllMocks();
+  // 앞 시험의 화면이 다음 시험의 submitDated·dateButton 에 잡히지 않게 비운다.
+  latest = null;
 });
