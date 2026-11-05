@@ -224,7 +224,7 @@ batch 를 끝낸 워커가 여기에 옮겨 적는다. 비어 있으면 `_N/A_` 
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
 | 1 | V1 충족(static): `TC-toy-venture-go-r2-(008\|013\|018\|019\|028\|041)` 를 `test/acceptance`·`e2e/acceptance` 에서 Grep 한 결과 0줄. 32개 고유값 대조는 batch 7 몫. V3 부분 충족: `npm --prefix apps/holiday-planner-web run typecheck`·`run lint` 오류 0건, `gate_verify.sh --only breakPlanner.test.tsx --only events.test.tsx` 의 `GATE_PARTIAL_RESULT=green checks=1 files=2` | skip: `src/` export 를 바꾸지 않았고 `.planning/graphify-out/graph.json` 이 없다. 삭제한 것은 시험 파일과 시험 안의 `it`·import 뿐이다 | 안 돌림 — 새 판정이나 테스트를 쓰지 않았고 대체되는 시험을 지우는 batch 라서 되돌려 빨개질 대상이 없다 | 테스트: 미작성 — 이 batch 는 r3 TC 가 대신하는 r2 TC 3개와 TC 하나뿐인 파일 2개를 지우는 일이라 결함 종류 다섯을 새로 쓰거나 고치지 않는다<br>테스트 이름: 제목 0개 대조(새로 쓴 제목 없음), 걸린 것 없음<br>케이스 판단: 시나리오 0개 = 케이스 0개 (삭제만 함)<br>주석 문체: 직역·의인화·자리 0건 (추가한 주석 없음) |
-| 2 | | | | |
+| 2 | V3 부분 충족(static): `npm --prefix apps/holiday-planner-web run typecheck`·`run lint` 오류 0건. `gate_verify.sh --only requestStates.test.tsx --only alertPanel.test.tsx` 의 `GATE_PARTIAL_RESULT=green checks=1 files=2`. 가짜 `submitReport` 의 매개변수와 `FakeApiCalls.submitReport` 원소가 `ReportPayload` 꼴이다 | skip: `.planning/graphify-out/graph.json` 이 없다. 바꾼 export 는 `FakeApiCalls` 의 원소 타입 하나다. `calls.submitReport` 를 읽는 시험은 `requestStates.test.tsx`(`toHaveLength(1)`)와 `alertPanel.test.tsx`(`toHaveLength(0)`) 둘이고 길이만 단언해 타입 변화에 안전하다 | 안 돌림 — 새 판정 없이 가짜 API 의 인자 타입만 `ReportPayload` 로 바꿨다 | 테스트: 미작성 — 시험 도움 파일의 타입 꼴만 바꿨고 결함 종류 다섯을 새로 쓰거나 고치지 않는다<br>테스트 이름: 제목 0개 대조(새로 쓴 제목 없음), 걸린 것 없음<br>케이스 판단: 시나리오 0개 = 케이스 0개 (도움 파일)<br>주석 문체: 직역·의인화·자리 0건 (추가한 주석 없음) |
 | 3 | | | | |
 | 4 | | | | |
 | 5 | | | | |

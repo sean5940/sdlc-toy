@@ -7,7 +7,7 @@ import {
   RecordingTransport,
   type AnalyticsTransport,
 } from '../../src/analytics/consentAnalytics';
-import type { PlannerApi, ReportReason } from '../../src/api/plannerApi';
+import type { PlannerApi, ReportPayload } from '../../src/api/plannerApi';
 import type { PlannerCalendar } from '../../src/core/plannerCalendar';
 import type { School } from '../../src/core/school';
 import { createMemoryPlannerStore, type ConsentChoice, type PlannerStore } from '../../src/storage/plannerStore';
@@ -63,7 +63,7 @@ export interface FakeApiCalls {
   lookupSchool: string[];
   fetchCalendar: Array<[School, string]>;
   preregister: string[][];
-  submitReport: ReportReason[];
+  submitReport: ReportPayload[];
 }
 
 export interface FakeApi extends PlannerApi {
@@ -96,9 +96,9 @@ export function createFakeApi(partial: Partial<PlannerApi> = {}): FakeApi {
       calls.preregister.push([email]);
       return partial.preregister ? partial.preregister(email) : Promise.resolve();
     },
-    submitReport: (reason) => {
-      calls.submitReport.push(reason);
-      return partial.submitReport ? partial.submitReport(reason) : Promise.resolve();
+    submitReport: (report: ReportPayload) => {
+      calls.submitReport.push(report);
+      return partial.submitReport ? partial.submitReport(report) : Promise.resolve();
     },
   };
 }
