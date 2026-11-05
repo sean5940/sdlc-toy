@@ -1,5 +1,6 @@
 import { act, render, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { createRef } from 'react';
 import { describe, expect, it } from 'vitest';
 import { ConsentGatedAnalytics } from '../analytics/consentAnalytics';
 import { PlannerOffline, PlannerServerError } from '../api/plannerApi';
@@ -8,7 +9,7 @@ import type { PlannerCalendar } from '../core/plannerCalendar';
 import type { School } from '../core/school';
 import { createMemoryPlannerStore } from '../storage/plannerStore';
 import { PlannerProvider, usePlanner } from './PlannerProvider';
-import { ReportCalendar } from './ReportCalendar';
+import { focusCalendarEntry, ReportCalendar } from './ReportCalendar';
 import { ReportScreen } from './screens';
 import {
   byUxKey,
@@ -296,5 +297,98 @@ describe('ReportCalendar 달 넘김', () => {
 
     expect(dateButtonNames(calendar)).toEqual(['2027년 6월 1일', '2027년 6월 2일', '2027년 6월 3일']);
     expect(within(calendar).getByRole('button', { name: '2027년 6월 2일' }).getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+describe('ReportCalendar 키보드', () => {
+  const may = { start: '2027-05-01', end: '2027-05-09' };
+
+  // 고른 날은 picked 에 쌓인다. selected 는 처음 값 그대로 둔다.
+  function renderCalendar(period: { start: string; end: string } | null, selected: string | null) {
+    const picked: string[] = [];
+    const containerRef = createRef<HTMLDivElement>();
+    const view = render(
+      <ReportCalendar period={period} selected={selected} onSelect={(date) => picked.push(date)} containerRef={containerRef} />,
+    );
+    const calendar = view.container.querySelector(byUxKey(toyVentureGoR304DateCalendar)) as HTMLElement;
+    const focused = () => document.activeElement?.getAttribute('aria-label');
+    return { picked, containerRef, calendar, focused, user: userEvent.setup() };
+  }
+
+  it('고른 날이 없을 때 Tab 으로 달력에 들어오면 계산 기간 첫날에 초점이 간다', async () => {
+    const { focused, user } = renderCalendar(may, null);
+
+    await user.tab();
+
+    expect(focused()).toBe('2027년 5월 1일');
+  });
+
+  it('고른 날이 있으면 Tab 으로 들어올 때 고른 날에 초점이 간다', async () => {
+    const { focused, user } = renderCalendar(may, '2027-05-04');
+
+    await user.tab();
+
+    expect(focused()).toBe('2027년 5월 4일');
+  });
+
+  it('오른쪽 화살표는 다음 날로 아래쪽 화살표는 이레 뒤로 초점을 옮기고 계산 기간 끝에서는 더 가지 않는다', async () => {
+    const { focused, user } = renderCalendar(may, null);
+
+    await user.tab();
+    await user.keyboard('{ArrowRight}');
+    expect(focused()).toBe('2027년 5월 2일');
+    await user.keyboard('{ArrowDown}');
+    expect(focused()).toBe('2027년 5월 9일');
+    await user.keyboard('{ArrowRight}{ArrowDown}');
+    expect(focused()).toBe('2027년 5월 9일');
+  });
+
+  it('왼쪽 화살표는 계산 기간 첫날에서 더 가지 않는다', async () => {
+    const { focused, user } = renderCalendar(may, '2027-05-02');
+
+    await user.tab();
+    await user.keyboard('{ArrowLeft}');
+    expect(focused()).toBe('2027년 5월 1일');
+    await user.keyboard('{ArrowLeft}{ArrowUp}');
+    expect(focused()).toBe('2027년 5월 1일');
+  });
+
+  it('초점이 있는 날에서 Enter 나 Space 를 누르면 그 날이 골라진다', async () => {
+    const { picked, user } = renderCalendar(may, null);
+
+    await user.tab();
+    await user.keyboard('{ArrowRight}{Enter}');
+    await user.keyboard('{ArrowRight} ');
+
+    expect(picked).toEqual(['2027-05-02', '2027-05-03']);
+  });
+
+  it('두 달에 걸친 계산 기간에서 오른쪽 화살표가 달 끝에서 다음 달 첫날로 초점과 보이는 달을 함께 넘긴다', async () => {
+    const { calendar, focused, user } = renderCalendar({ start: '2027-05-28', end: '2027-06-03' }, '2027-05-31');
+
+    // 첫 Tab 으로는 다음 달 버튼에 초점이 간다.
+    await user.tab();
+    await user.tab();
+    expect(focused()).toBe('2027년 5월 31일');
+    await user.keyboard('{ArrowRight}');
+
+    expect(dateButtonNames(calendar)).toEqual(['2027년 6월 1일', '2027년 6월 2일', '2027년 6월 3일']);
+    expect(focused()).toBe('2027년 6월 1일');
+  });
+
+  it('고른 날이 있는 달력으로 초점을 보내면 고른 날에 초점이 간다', () => {
+    const { containerRef, focused } = renderCalendar(may, '2027-05-04');
+
+    act(() => focusCalendarEntry(containerRef.current as HTMLDivElement));
+
+    expect(focused()).toBe('2027년 5월 4일');
+  });
+
+  it('계산 기간이 없는 달력으로 초점을 보내면 달력 요소가 초점을 받는다', () => {
+    const { containerRef, calendar } = renderCalendar(null, null);
+
+    act(() => focusCalendarEntry(containerRef.current as HTMLDivElement));
+
+    expect(document.activeElement).toBe(calendar);
   });
 });
