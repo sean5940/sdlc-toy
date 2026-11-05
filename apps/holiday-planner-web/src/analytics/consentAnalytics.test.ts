@@ -38,6 +38,37 @@ describe('ConsentGatedAnalytics', () => {
     expect(createTransport).toHaveBeenCalledTimes(1);
   });
 
+  it('새 매개변수를 실은 plan_calculated 와 schedule_report_submit 도 동의 전에는 쌓였다가 동의 뒤에 그대로 나간다', () => {
+    const { transport, createTransport, analytics } = setup();
+    const planParams = {
+      region_code: 'B10',
+      school_level: 'elementary',
+      leave_days: 2,
+      max_streak_days: 3,
+      closure_days: 1,
+      partial_grade_days: 1,
+      data_load_date: '2027-04-28',
+    };
+    const submitParams = { wrong_date: '2027-05-04', date_kind: 'partial_grade', region_code: 'B10', data_load_date: '2027-04-28' };
+    analytics.logEvent('plan_calculated', planParams);
+    analytics.logEvent('schedule_report_submit', submitParams);
+    expect(createTransport).not.toHaveBeenCalled();
+    analytics.setConsent('granted');
+    expect(transport.sent).toEqual([
+      { name: 'plan_calculated', params: planParams, pageLocation: 'https://test.local/x' },
+      { name: 'schedule_report_submit', params: submitParams, pageLocation: 'https://test.local/x' },
+    ]);
+  });
+
+  it('새 이벤트도 거절하면 버린다', () => {
+    const { transport, createTransport, analytics } = setup();
+    analytics.logEvent('plan_calculated', { closure_days: 1 });
+    analytics.setConsent('denied');
+    analytics.logEvent('schedule_report_submit', { wrong_date: '2027-05-04' });
+    expect(transport.sent).toEqual([]);
+    expect(createTransport).not.toHaveBeenCalled();
+  });
+
   it('거절하면 쌓아 둔 이벤트를 버리고 그 뒤 이벤트도 보내지 않는다', () => {
     const { transport, createTransport, analytics, store } = setup();
     analytics.logEvent('school_select_view');
