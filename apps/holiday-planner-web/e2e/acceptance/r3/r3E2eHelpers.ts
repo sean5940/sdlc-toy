@@ -158,6 +158,131 @@ export async function expectPath(page: Page, path: string): Promise<void> {
   await expect.poll(() => pathOf(page)).toBe(path);
 }
 
+// GA4 요청에 나오면 안 되는 학교 정보와 사전 등록 이메일.
+export const leakStrings = [school.schoolCode, school.name];
+export const signupEmail = 'parent@example.com';
+
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+// 요청 URL·본문과 각각의 디코딩 값에서 탐지 문자열이 나온 횟수를 센다.
+export function countLeaks(log: Ga4Entry[], needles: string[]): number {
+  let count = 0;
+  for (const entry of log) {
+    const haystacks = [entry.url, safeDecode(entry.url), entry.postData ?? '', safeDecode(entry.postData ?? '')];
+    for (const needle of needles) {
+      for (const haystack of haystacks) {
+        count += haystack.split(needle).length - 1;
+      }
+    }
+  }
+  return count;
+}
+
+// 요청마다 URL 쿼리와 본문 줄을 따로 떼어 디코딩한 글자 조각. 이벤트 하나의 매개변수가 한 조각에 모인다.
+export function ga4Chunks(log: Ga4Entry[]): string[] {
+  const chunks: string[] = [];
+  for (const entry of log) {
+    chunks.push(safeDecode(new URL(entry.url).search.replace(/^\?/, '')));
+    for (const line of (entry.postData ?? '').split('\n')) {
+      if (line) chunks.push(safeDecode(line));
+    }
+  }
+  return chunks;
+}
+
+// 결과 화면에서 신고 화면으로 간다.
+export async function openReportScreen(page: Page): Promise<void> {
+  await expect(page.locator(ux('02.report_link'))).toBeVisible();
+  await page.locator(ux('02.report_link')).click();
+  await expectPath(page, '/report');
+}
+
+// 신고 화면에서 결과 화면으로 돌아온다.
+export async function backToResult(page: Page): Promise<void> {
+  await page.locator(ux('04.back_to_result_link')).click();
+  await expectPath(page, '/result');
+}
+
+// 신고 화면에서 「학사일정이 틀렸어요」 와 날짜 버튼 하나를 골라 보내고 접수 안내를 기다린다.
+export async function reportDated(page: Page, dateLabel = '2027년 5월 4일'): Promise<void> {
+  const calendar = page.locator(ux('04.date_calendar'));
+  await expect(calendar).toBeVisible();
+  await page.locator(ux('04.reason_wrong_schedule')).click();
+  await calendar.getByRole('button', { name: dateLabel }).click();
+  await page.locator(ux('04.report_submit_button')).click();
+  await expect(page.locator(ux('04.report_done'))).toBeVisible();
+}
+
+// 신고 화면에서 「추천이 우리 집과 맞지 않아요」 로 날짜 없이 보내고 접수 안내를 기다린다.
+export async function reportNotFit(page: Page): Promise<void> {
+  await expect(page.locator(ux('04.reason_not_fit'))).toBeVisible();
+  await page.locator(ux('04.reason_not_fit')).click();
+  await page.locator(ux('04.report_submit_button')).click();
+  await expect(page.locator(ux('04.report_done'))).toBeVisible();
+}
+
+// 결과 화면 아래 가격 안내를 연다.
+export async function openPricing(page: Page): Promise<void> {
+  await expect(page.locator(ux('02.pricing_open_button'))).toBeVisible();
+  await page.locator(ux('02.pricing_open_button')).click();
+  await expect(page.locator(ux('03.pricing_title'))).toBeVisible();
+}
+
+// 구매 버튼 뒤 개인정보 동의 칸에 표시하고 이메일로 사전 등록해 완료 안내를 기다린다.
+export async function signup(page: Page): Promise<void> {
+  await page.locator(ux('03.purchase_button')).click();
+  await page.locator(ux('03.privacy_checkbox')).click();
+  await page.locator(ux('03.email_input')).fill(signupEmail);
+  await page.locator(ux('03.signup_button')).click();
+  await expect(page.locator(ux('03.signup_done'))).toBeVisible();
+}
+
+// 처음 받은 HTML 에서 data-ux-key 요소의 안쪽 HTML 을 뽑는다. 스크립트를 돌리지 않으므로 태그 이름이 같은 중첩을 세어 짝을 찾는다.
+export function elementHtmls(html: string, id: string): string[] {
+  const key = `ux.toy_venture_go_r3.${id}`.replace(/\./g, '\\.');
+  const opening = new RegExp(`<([a-zA-Z0-9]+)\\b[^>]*\\bdata-ux-key="${key}"[^>]*>`, 'g');
+  const inners: string[] = [];
+  for (const match of html.matchAll(opening)) {
+    const tag = match[1];
+    const start = (match.index ?? 0) + match[0].length;
+    const sameTag = new RegExp(`<(/?)${tag}\\b[^>]*>`, 'gi');
+    sameTag.lastIndex = start;
+    let depth = 1;
+    for (let next = sameTag.exec(html); next; next = sameTag.exec(html)) {
+      if (next[0].endsWith('/>')) continue;
+      depth += next[1] === '/' ? -1 : 1;
+      if (depth === 0) {
+        inners.push(html.slice(start, next.index));
+        break;
+      }
+    }
+  }
+  return inners;
+}
+
+// 위 안쪽 HTML 에서 주석과 태그를 걷어 공백을 접은 글자만 남긴다.
+export function elementTexts(html: string, id: string): string[] {
+  return elementHtmls(html, id).map((inner) =>
+    inner
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/<[^>]*>/g, '')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&#x27;|&#39;/g, "'")
+      .replace(/&amp;/g, '&')
+      .replace(/\s+/g, ' ')
+      .trim(),
+  );
+}
+
 // 학교를 찾아 고르고 연차를 넣어 계산한 뒤 결과 화면까지 간다. 페이지는 '/' 에서 시작해야 한다.
 export async function e2eCalculate(page: Page, leave = 2): Promise<void> {
   await page.locator(ux('01.school_search_input')).fill('예시');
