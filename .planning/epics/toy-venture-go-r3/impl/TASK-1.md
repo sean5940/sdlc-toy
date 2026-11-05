@@ -160,7 +160,7 @@ batch 를 끝낸 워커가 여기에 옮겨 적는다. 채팅으로만 보고하
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
 | 1 | V2 충족 · unit test/holiday_planner/core/schedule_row_json_test.dart + 전체 게이트 green (analyze 0건 단위 258개 GATE_VERIFY_RESULT=green) | skip: export 시그니처 변경 없음(`ScheduleRow`·`PlannerCalendar` 생성자와 필드는 그대로이고 내부 몸통과 JSON 만 넓힘). 호출 지점은 계획 5절이 Grep 으로 셈 | 판별자: `PlannerCalendar.fromJson` 의 `scheduleRows: _scheduleRows(...)` 줄을 지움 → 달력 왕복 시험이 red(실제 `[]`) 줄을 되살려 green. 처음 쓴 시험에는 이 줄을 읽는 케이스가 없어 green 이었다. 그래서 왕복 케이스를 더했다 | - 테스트: test/holiday_planner/core/schedule_row_json_test.dart ← V2 — 케이스 9개 / 경계값 0·단위 변환 0·판정 순서 0·null 빈값 9·화면 동작 0<br>- 테스트 이름: 제목 9개 대조, 걸린 것 없음<br>- 케이스 판단: 시나리오 9개 = 케이스 9개, 모두 V·결함 종류 대응<br>- 주석 문체: 직역·의인화·자리 0건 (새 시험에는 주석이 없고 `fromJson` 문서 주석은 서술형이다) |
-| 2 | | | | |
+| 2 | V2 충족 · unit test/holiday_planner/server/http_neis_source_test.dart + 전체 게이트 green (analyze 0건, 단위 263개, GATE_VERIFY_RESULT=green). 인수 TC-016·030 은 batch 5 몫 | skip: export 시그니처 변경 없음(`NeisSchedule`·`NeisScheduleRow` 선언은 그대로이고 `fetchSchedule` 몸통만 `rows` 를 채움) | 판별자: `fetchSchedule` 반환에서 `rows: scheduleRows` 인자를 지움 → 새 시험 3개 red(행 칸·null 칸·받은 순서, 실제 `rows` 빈 목록). 인자를 되살려 green | - 테스트: test/holiday_planner/server/http_neis_source_test.dart ← V2 — 케이스 5개(새 시험, INFO-200 기존 시험에 `rows` 빈 목록 단언 1줄 추가) / 경계값 0·단위 변환 0·판정 순서 3·null 빈값 2·화면 동작 0<br>- 테스트 이름: 제목 6개 대조(새 5개와 고친 1개), 걸린 것 없음<br>- 케이스 판단: 시나리오 5개 = 케이스 5개, 모두 V·결함 종류 대응. 행 순서와 마지막 날은 결과가 달라 나눈 채 둠<br>- 주석 문체: 직역·의인화·자리 0건 (새 시험에는 주석이 없고 `_textOf` 문서 주석은 서술형이다) |
 | 3 | | | | |
 | 4 | | | | |
 | 5 | | | | |

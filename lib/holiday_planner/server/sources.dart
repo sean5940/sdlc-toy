@@ -78,6 +78,15 @@ Future<Object?> _getJson(http.Client client, Uri uri, Duration timeout) async {
 const int _neisPageSize = 1000;
 const int _neisMaxPages = 50;
 
+const List<String> _gradeKeys = [
+  'ONE_GRADE_EVENT_YN',
+  'TW_GRADE_EVENT_YN',
+  'THREE_GRADE_EVENT_YN',
+  'FR_GRADE_EVENT_YN',
+  'FIV_GRADE_EVENT_YN',
+  'SIX_GRADE_EVENT_YN',
+];
+
 class HttpNeisSource implements NeisSource {
   HttpNeisSource({
     required this.client,
@@ -129,12 +138,26 @@ class HttpNeisSource implements NeisSource {
     }, 1);
     final closures = <CalendarDate>{};
     CalendarDate? lastDate;
+    final scheduleRows = <NeisScheduleRow>[];
     for (final row in rows) {
       final date = _parseYmd(row['AA_YMD'] as String);
       if (row['SBTR_DD_SC_NM'] == '휴업일') closures.add(date);
       if (lastDate == null || date.compareTo(lastDate) > 0) lastDate = date;
+      scheduleRows.add(
+        NeisScheduleRow(
+          date: date,
+          category: _textOf(row['SBTR_DD_SC_NM']),
+          eventName: _textOf(row['EVENT_NM']),
+          grades: [for (final key in _gradeKeys) _textOf(row[key])],
+          loadedAt: _textOf(row['LOAD_DTM']),
+        ),
+      );
     }
-    return NeisSchedule(closures: closures, lastDate: lastDate);
+    return NeisSchedule(
+      closures: closures,
+      lastDate: lastDate,
+      rows: scheduleRows,
+    );
   });
 
   Future<List<Map<String, Object?>>> _fetchRows(
@@ -205,6 +228,13 @@ class HttpNeisSource implements NeisSource {
       );
     }
     return schools;
+  }
+
+  /// 칸이 없거나 null 이면 null 이고 문자열이면 그대로다. 문자열이 아니면 [UpstreamFailure] 다.
+  static String? _textOf(Object? value) {
+    if (value == null) return null;
+    if (value is String) return value;
+    throw const UpstreamFailure();
   }
 
   static String _ymd(CalendarDate d) => d.toIso().replaceAll('-', '');
