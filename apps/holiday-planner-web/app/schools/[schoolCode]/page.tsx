@@ -26,8 +26,8 @@ async function findEntry(params: PageProps['params']) {
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { entry, builtOn } = await findEntry(params);
-  return guideMetadata(entry.school.name, entry.school.schoolCode, builtOn);
+  const { entry } = await findEntry(params);
+  return guideMetadata(entry.school.name, entry.school.schoolCode);
 }
 
 export default async function SchoolGuidePage({ params }: PageProps) {
