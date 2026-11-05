@@ -1,6 +1,5 @@
 'use client';
 
-// 스텁: 화면은 빈 div 만 그린다.
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type React from 'react';
@@ -16,16 +15,15 @@ import {
 import type { PlanCalculatedParams } from '../analytics/events';
 import { PlannerOffline } from '../api/plannerApi';
 import type { ReportReason } from '../api/plannerApi';
-import type { BreakPlan } from '../core/breakPlanner';
-import { addDays, daysBetween, isWeekend, koreanWeekdayShort, weekdayOf } from '../core/calendarDate';
+import { addDays } from '../core/calendarDate';
 import type { IsoDate } from '../core/calendarDate';
 import { schoolLevelLabel } from '../core/school';
 import type { School } from '../core/school';
 import { isSearchableQuery, normalizeSearchQuery, parseLeaveDays, validateSignup } from '../core/validation';
 import type { SignupProblem } from '../core/validation';
 import type { ConsentChoice } from '../storage/plannerStore';
+import { DateStrip } from './DateStrip';
 import { usePlanner } from './PlannerProvider';
-import type { PlanResult } from './PlannerProvider';
 import {
   toyVentureGoR302AlertTitle,
   toyVentureGoR302BreakRange,
@@ -354,71 +352,6 @@ function SchoolRow(props: { school: School; isSelected: boolean; onPick: (school
   );
 }
 
-// 추천 구간 앞뒤로 하루씩 더 그린다.
-const stripPadDays = 1;
-
-type StripKind = 'weekend' | 'holiday' | 'closure' | 'school';
-
-const stripKindLabels: Record<StripKind, string> = {
-  weekend: '주말',
-  holiday: '공휴일',
-  closure: '휴업',
-  school: '수업',
-};
-
-// 결과 화면을 분류 결과로 바꾸는 task 가 지우는 임시 보조다. 공휴일 → 주말 → 휴업 → 수업 순으로 가른다.
-function stripKindOf(date: IsoDate, calendar: PlanResult['calendar']): StripKind {
-  if (calendar.holidays.includes(date)) return 'holiday';
-  if (isWeekend(date)) return 'weekend';
-  if (calendar.schoolClosures.includes(date)) return 'closure';
-  return 'school';
-}
-
-interface StripDay {
-  date: IsoDate;
-  label: string;
-  isRed: boolean;
-  inRange: boolean;
-  isRangeStart: boolean;
-}
-
-function planStrip(result: PlanResult, plan: BreakPlan): StripDay[] {
-  const first = addDays(plan.start, -stripPadDays);
-  const length = daysBetween(first, plan.end) + stripPadDays + 1;
-  const days: StripDay[] = [];
-  for (let i = 0; i < length; i += 1) {
-    const date = addDays(first, i);
-    const kind = stripKindOf(date, result.calendar);
-    days.push({
-      date,
-      label: plan.leaveDates.includes(date) ? '연차' : stripKindLabels[kind],
-      isRed: weekdayOf(date) === 0 || kind === 'holiday',
-      inRange: date >= plan.start && date <= plan.end,
-      isRangeStart: date === plan.start,
-    });
-  }
-  return days;
-}
-
-function StripCell(props: { day: StripDay; rangeDays: number }): React.JSX.Element {
-  const { day, rangeDays } = props;
-  return (
-    <li data-date={day.date} className="relative flex w-12 shrink-0 flex-col items-center gap-0.5 pb-7 text-sm">
-      <span className="text-muted-foreground">{koreanWeekdayShort(day.date)}</span>
-      <span className={day.isRed ? 'text-lg font-bold text-destructive' : 'text-lg font-bold'}>
-        {String(Number(day.date.slice(8)))}
-      </span>
-      <span className="text-xs">{day.label}</span>
-      <span className={day.inRange ? 'h-1.5 w-full bg-primary' : 'h-1.5 w-full'} aria-hidden="true" />
-      {day.isRangeStart ? (
-        <span className="absolute bottom-0 left-0 whitespace-nowrap bg-primary px-1 text-xs font-bold text-primary-foreground">
-          함께 쉬는 {rangeDays}일
-        </span>
-      ) : null}
-    </li>
-  );
-}
-
 // 신고 화면에서 돌아오면 ResultScreen 이 다시 마운트되므로 보낸 결과 id 를 분석 객체별로 기억한다.
 const loggedResultIds = new WeakMap<PlannerAnalytics, Set<string>>();
 
@@ -468,18 +401,12 @@ export function ResultScreen(): React.JSX.Element | null {
           <p {...uxKey(toyVentureGoR302BreakRange)} className="text-xl font-bold">
             {`${plan.start} ~ ${plan.end}, ${plan.days}일`}
           </p>
-          <div
-            role="region"
-            aria-label="연휴 날짜 칸"
-            tabIndex={0}
-            className="min-w-0 max-w-full overflow-x-auto focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <ol className="flex w-max gap-1">
-              {planStrip(result, plan).map((day) => (
-                <StripCell key={day.date} day={day} rangeDays={plan.days} />
-              ))}
-            </ol>
-          </div>
+          <DateStrip result={result} plan={plan} />
+          {calendar.scheduleEnd !== null ? (
+            <p {...uxKey(toyVentureGoR302UnpublishedNote)} className="text-sm text-muted-foreground">
+              {addDays(calendar.scheduleEnd, 1)} 이후 학사일정 미공개
+            </p>
+          ) : null}
           <p>
             <span className="font-bold">연차 쓸 날</span>{' '}
             <span {...uxKey(toyVentureGoR302LeaveDates)}>
@@ -487,11 +414,6 @@ export function ResultScreen(): React.JSX.Element | null {
             </span>
           </p>
           <p {...uxKey(toyVentureGoR302LeaveUsed)}>연차 {plan.leaveDates.length}일 사용</p>
-          {calendar.scheduleEnd !== null ? (
-            <p {...uxKey(toyVentureGoR302UnpublishedNote)} className="text-sm text-muted-foreground">
-              {addDays(calendar.scheduleEnd, 1)} 이후 학사일정 미공개
-            </p>
-          ) : null}
         </>
       )}
       <p {...uxKey(toyVentureGoR302SchoolNotice)} className="text-sm">
