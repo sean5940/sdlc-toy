@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs';
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -229,8 +229,69 @@ describe('createApiGuideDataSource', () => {
   });
 });
 
+describe('안내 데이터의 scheduleRows 확인', () => {
+  const school = { schoolCode: '7000001', officeCode: 'B10', officeName: '교육청', name: '예시초등학교', level: 'elementary' as const };
+  const oldCalendar = { scheduleEnd: '2027-05-10', schoolClosures: ['2027-05-03'], holidays: [] };
+  const apiOrigin = 'https://api.test.local';
+
+  function sourceOf(calendar: object): GuideDataSource & { calls: number } {
+    const source = {
+      calls: 0,
+      load: async () => {
+        source.calls += 1;
+        return { builtOn, schools: [{ school, calendar }] } as never;
+      },
+    };
+    return source;
+  }
+
+  function tempCachePath(): string {
+    return join(mkdtempSync(join(tmpdir(), 'guide-rows-')), 'guide.json');
+  }
+
+  it('api 출처에서 scheduleRows 가 있는 학교가 하나도 없으면 server has no scheduleRows 오류로 멈추고 cache 파일을 만들지 않는다', async () => {
+    const path = tempCachePath();
+
+    await expect(loadApiGuideDataWithDiskCache(sourceOf(oldCalendar), apiOrigin, builtOn, path)).rejects.toThrow(
+      'guide build: server has no scheduleRows',
+    );
+    expect(existsSync(path)).toBe(false);
+  });
+
+  it('scheduleRows 가 빈 배열이어도 칸이 있으면 새 서버로 보고 통과한다', async () => {
+    const data = await loadApiGuideDataWithDiskCache(
+      sourceOf({ ...oldCalendar, scheduleRows: [] }),
+      apiOrigin,
+      builtOn,
+      tempCachePath(),
+    );
+
+    expect(data.schools).toHaveLength(1);
+  });
+
+  it('디스크 cache 에서 읽은 옛 자료도 scheduleRows 가 없으면 같은 오류로 멈춘다', async () => {
+    const path = tempCachePath();
+    writeFileSync(path, JSON.stringify({ origin: apiOrigin, builtOn, schools: [{ school, calendar: oldCalendar }] }));
+    const fresh = sourceOf({ ...oldCalendar, scheduleRows: [] });
+
+    await expect(loadApiGuideDataWithDiskCache(fresh, apiOrigin, builtOn, path)).rejects.toThrow(
+      'guide build: server has no scheduleRows',
+    );
+    expect(fresh.calls).toBe(0);
+  });
+
+  it('fixture 출처는 scheduleRows 가 없어도 던지지 않는다', async () => {
+    const path = tempCachePath();
+    writeFileSync(path, JSON.stringify({ builtOn, schools: [{ school, calendar: oldCalendar }] }));
+
+    const data = await createFixtureGuideDataSource(path).load(builtOn);
+
+    expect(data.schools).toHaveLength(1);
+  });
+});
+
 describe('guideLines', () => {
-  it('평일 휴업일이 닷새 이어지면 날짜마다가 아니라 방학 한 줄로 나온다', () => {
+  it('옛 응답의 휴업일이 이어지면 날짜 범위 한 줄로 나온다', () => {
     const school = { schoolCode: '7000001', officeCode: 'B10', officeName: '교육청', name: '예시초등학교', level: 'elementary' as const };
     const calendar = {
       scheduleEnd: '2027-08-31',
@@ -240,9 +301,8 @@ describe('guideLines', () => {
 
     const lines = guideLines({ school, calendar }, builtOn);
 
-    // partials·dataDate 는 스텁 값이다.
     expect(lines).toEqual({
-      closures: ['2027-07-19 ~ 2027-07-23 방학'],
+      closures: ['2027-07-19 ~ 2027-07-23'],
       partials: [],
       breaks: ['2027-07-17 ~ 2027-07-25, 연차 5일이면 함께 쉬어요'],
       dataDate: null,

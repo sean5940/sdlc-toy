@@ -16,9 +16,8 @@ import {
 import type { PlanCalculatedParams } from '../analytics/events';
 import { PlannerOffline } from '../api/plannerApi';
 import type { ReportReason } from '../api/plannerApi';
-import { dayKind } from '../core/breakPlanner';
-import type { BreakPlan, DayKind } from '../core/breakPlanner';
-import { addDays, daysBetween, koreanWeekdayShort, weekdayOf } from '../core/calendarDate';
+import type { BreakPlan } from '../core/breakPlanner';
+import { addDays, daysBetween, isWeekend, koreanWeekdayShort, weekdayOf } from '../core/calendarDate';
 import type { IsoDate } from '../core/calendarDate';
 import { schoolLevelLabel } from '../core/school';
 import type { School } from '../core/school';
@@ -358,12 +357,22 @@ function SchoolRow(props: { school: School; isSelected: boolean; onPick: (school
 // 추천 구간 앞뒤로 하루씩 더 그린다.
 const stripPadDays = 1;
 
-const dayKindLabels: Record<DayKind, string> = {
+type StripKind = 'weekend' | 'holiday' | 'closure' | 'school';
+
+const stripKindLabels: Record<StripKind, string> = {
   weekend: '주말',
   holiday: '공휴일',
   closure: '휴업',
   school: '수업',
 };
+
+// 결과 화면을 분류 결과로 바꾸는 task 가 지우는 임시 보조다. 공휴일 → 주말 → 휴업 → 수업 순으로 가른다.
+function stripKindOf(date: IsoDate, calendar: PlanResult['calendar']): StripKind {
+  if (calendar.holidays.includes(date)) return 'holiday';
+  if (isWeekend(date)) return 'weekend';
+  if (calendar.schoolClosures.includes(date)) return 'closure';
+  return 'school';
+}
 
 interface StripDay {
   date: IsoDate;
@@ -374,21 +383,15 @@ interface StripDay {
 }
 
 function planStrip(result: PlanResult, plan: BreakPlan): StripDay[] {
-  const input = {
-    today: result.today,
-    scheduleEnd: result.calendar.scheduleEnd,
-    holidays: result.calendar.holidays,
-    schoolClosures: result.calendar.schoolClosures,
-  };
   const first = addDays(plan.start, -stripPadDays);
   const length = daysBetween(first, plan.end) + stripPadDays + 1;
   const days: StripDay[] = [];
   for (let i = 0; i < length; i += 1) {
     const date = addDays(first, i);
-    const kind = dayKind(date, input);
+    const kind = stripKindOf(date, result.calendar);
     days.push({
       date,
-      label: plan.leaveDates.includes(date) ? '연차' : dayKindLabels[kind],
+      label: plan.leaveDates.includes(date) ? '연차' : stripKindLabels[kind],
       isRed: weekdayOf(date) === 0 || kind === 'holiday',
       inRange: date >= plan.start && date <= plan.end,
       isRangeStart: date === plan.start,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { breakHints, closureEntries, dayKind, planBreak } from './breakPlanner';
+import { breakHints, planBreak } from './breakPlanner';
 
 // AC-006 자료: 2027-05-01(토) 기준, 05-03·05-04 휴업, 05-05 공휴일
 const cal006 = {
@@ -35,7 +35,6 @@ describe('planBreak', () => {
       days: 5,
       leaveDates: ['2027-05-03', '2027-05-04'],
     });
-    expect(dayKind('2027-05-06', { today, ...cal006 })).toBe('school');
   });
 
   it('일정 끝이 연휴 중간이면 그 날까지 잘라 4일을 고른다', () => {
@@ -104,25 +103,6 @@ describe('planBreak', () => {
   });
 });
 
-describe('dayKind', () => {
-  const input = { today, ...cal006 };
-
-  it('날짜 종류에 따라 공휴일·주말·휴업일·수업일을 돌려준다', () => {
-    expect(dayKind('2027-05-05', input)).toBe('holiday');
-    expect(dayKind('2027-05-02', input)).toBe('weekend');
-    expect(dayKind('2027-05-03', input)).toBe('closure');
-    expect(dayKind('2027-05-06', input)).toBe('school');
-  });
-
-  it('공휴일이 주말과 겹치면 공휴일로 돌려준다', () => {
-    expect(dayKind('2027-05-01', { ...input, holidays: ['2027-05-01'] })).toBe('holiday');
-  });
-
-  it('휴업일이 주말과 겹치면 주말로 돌려준다', () => {
-    expect(dayKind('2027-05-01', { ...input, schoolClosures: ['2027-05-01'] })).toBe('weekend');
-  });
-});
-
 describe('breakHints', () => {
   it('아이가 3일 이상 쉬는 구간만 연차 필요일 수와 함께 돌려주고 2일 구간은 뺀다', () => {
     expect(breakHints({ today, ...cal006 })).toEqual([
@@ -140,58 +120,5 @@ describe('breakHints', () => {
   it('일정 끝이 null 이거나 오늘보다 앞서면 빈 배열을 돌려준다', () => {
     expect(breakHints({ today, ...cal006, scheduleEnd: null })).toEqual([]);
     expect(breakHints({ today, ...cal006, scheduleEnd: '2027-04-30' })).toEqual([]);
-  });
-});
-
-describe('closureEntries', () => {
-  it('평일 휴업일이 5일 미만이면 날마다 휴업일 한 줄을 돌려준다', () => {
-    expect(closureEntries({ today, ...cal006 })).toEqual([
-      { kind: 'closure', date: '2027-05-03' },
-      { kind: 'closure', date: '2027-05-04' },
-    ]);
-  });
-
-  const summer = { today: '2027-07-20', scheduleEnd: '2027-08-10', holidays: [] };
-
-  it('평일 휴업일 5일이 주말을 끼고 이어지면 방학 한 줄로 묶는다', () => {
-    expect(
-      closureEntries({
-        ...summer,
-        schoolClosures: ['2027-07-28', '2027-07-29', '2027-07-30', '2027-08-02', '2027-08-03'],
-      }),
-    ).toEqual([{ kind: 'vacation', start: '2027-07-28', end: '2027-08-03' }]);
-  });
-
-  it('수업일이 사이에 끼면 묶음이 끊겨 휴업일 줄로 남는다', () => {
-    expect(
-      closureEntries({
-        ...summer,
-        schoolClosures: ['2027-07-26', '2027-07-27', '2027-07-28', '2027-07-30', '2027-08-02', '2027-08-03'],
-      }),
-    ).toHaveLength(6);
-  });
-
-  it('방학 앞뒤에 겹친 주말 휴업일은 줄을 만들지 않고 방학 시작·끝도 되지 않는다', () => {
-    expect(
-      closureEntries({
-        ...summer,
-        schoolClosures: [
-          '2027-07-24',
-          '2027-07-26',
-          '2027-07-27',
-          '2027-07-28',
-          '2027-07-29',
-          '2027-07-30',
-          '2027-07-31',
-        ],
-      }),
-    ).toEqual([{ kind: 'vacation', start: '2027-07-26', end: '2027-07-30' }]);
-  });
-
-  it('계산 기간 밖 휴업일은 돌려주지 않는다', () => {
-    expect(closureEntries({ today, ...cal006, scheduleEnd: '2027-05-03' })).toEqual([
-      { kind: 'closure', date: '2027-05-03' },
-    ]);
-    expect(closureEntries({ today, ...cal006, scheduleEnd: null })).toEqual([]);
   });
 });
