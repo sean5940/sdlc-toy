@@ -33,14 +33,16 @@ export function pageMetadata(input: { title: string; description: string; path: 
   };
 }
 
-export function guideDescription(schoolName: string, builtOn: IsoDate): string {
-  return `${schoolName}의 다가오는 재량휴업일·방학과 함께 쉬려면 필요한 연차 일수를 정리했어요. 자료 기준일 ${builtOn}.`;
+// 빌드 날은 설명에 넣지 않는다. 본문 도장은 NEIS 자료 날짜를 보여 주므로 둘이 다르면 검색 결과와 본문이 어긋난다.
+// 빌드 날은 WebPage dateModified 에만 둔다(ADR-0007 2절 부연 15).
+export function guideDescription(schoolName: string): string {
+  return `${schoolName}의 다가오는 재량휴업일·방학과 함께 쉬려면 필요한 연차 일수를 정리했어요. 일부 학년만 쉬는 날은 따로 모았어요.`;
 }
 
-export function guideMetadata(schoolName: string, schoolCode: string, builtOn: IsoDate): Metadata {
+export function guideMetadata(schoolName: string, schoolCode: string): Metadata {
   return pageMetadata({
     title: `${schoolName} 재량휴업일과 방학 - ${serviceName}`,
-    description: guideDescription(schoolName, builtOn),
+    description: guideDescription(schoolName),
     path: `/schools/${schoolCode}`,
   });
 }
@@ -101,7 +103,7 @@ export function guideWebPageJsonLd(base: URL, school: School, builtOn: IsoDate):
     '@type': 'WebPage',
     name: `${school.name} 재량휴업일과 방학 - ${serviceName}`,
     url: absoluteUrl(base, `/schools/${school.schoolCode}`),
-    description: guideDescription(school.name, builtOn),
+    description: guideDescription(school.name),
     inLanguage: 'ko',
     dateModified: builtOn,
   };
@@ -132,6 +134,7 @@ export function llmsText(base: URL, guide: GuideData): string {
     `- [서비스 안내](${absoluteUrl(base, '/about')})`,
     '',
     `초등학교 ${guide.schools.length}곳의 재량휴업일·방학과 함께 쉬려면 필요한 연차를 ${absoluteUrl(base, '/schools/')}학교코드 주소에 정리했어요.`,
+    '안내 페이지마다 일부 학년만 쉬는 날을 따로 모았어요. 학사일정을 NEIS 에서 받은 날짜(NEIS 자료 날짜)를 알면 함께 적었어요.',
     '',
   ].join('\n');
 }

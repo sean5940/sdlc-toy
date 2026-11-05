@@ -7,12 +7,12 @@ import {
   RecordingTransport,
   type AnalyticsTransport,
 } from '../../src/analytics/consentAnalytics';
-import type { PlannerApi, ReportReason } from '../../src/api/plannerApi';
+import type { PlannerApi, ReportPayload } from '../../src/api/plannerApi';
 import type { PlannerCalendar } from '../../src/core/plannerCalendar';
 import type { School } from '../../src/core/school';
 import { createMemoryPlannerStore, type ConsentChoice, type PlannerStore } from '../../src/storage/plannerStore';
 import { MemoryPlannerApp, currentPath } from '../../src/ui/MemoryPlannerApp';
-import { byUxKey, toyVentureGoR201CalculateButton, toyVentureGoR201LeaveDaysInput } from '../../src/ui/uxKeys';
+import { byUxKey, toyVentureGoR301CalculateButton, toyVentureGoR301LeaveDaysInput } from '../../src/ui/uxKeys';
 
 export const today = '2027-05-01';
 
@@ -63,7 +63,7 @@ export interface FakeApiCalls {
   lookupSchool: string[];
   fetchCalendar: Array<[School, string]>;
   preregister: string[][];
-  submitReport: ReportReason[];
+  submitReport: ReportPayload[];
 }
 
 export interface FakeApi extends PlannerApi {
@@ -96,9 +96,9 @@ export function createFakeApi(partial: Partial<PlannerApi> = {}): FakeApi {
       calls.preregister.push([email]);
       return partial.preregister ? partial.preregister(email) : Promise.resolve();
     },
-    submitReport: (reason) => {
-      calls.submitReport.push(reason);
-      return partial.submitReport ? partial.submitReport(reason) : Promise.resolve();
+    submitReport: (report: ReportPayload) => {
+      calls.submitReport.push(report);
+      return partial.submitReport ? partial.submitReport(report) : Promise.resolve();
     },
   };
 }
@@ -228,9 +228,9 @@ export async function openResult(
   store.saveSchool(school);
   const api = options.api ?? createFakeApi({ fetchCalendar: () => Promise.resolve(calendar) });
   const mounted = mountApp({ ...options, api, store, initialPath: '/' });
-  const input = expectPresent(mounted.container, toyVentureGoR201LeaveDaysInput);
+  const input = expectPresent(mounted.container, toyVentureGoR301LeaveDaysInput);
   await mounted.user.type(input, String(leave));
-  const button = expectPresent(mounted.container, toyVentureGoR201CalculateButton);
+  const button = expectPresent(mounted.container, toyVentureGoR301CalculateButton);
   await mounted.user.click(button);
   await waitFor(() => expect(currentPath()).toBe('/result'));
   return mounted;

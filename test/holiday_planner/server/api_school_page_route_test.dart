@@ -5,6 +5,7 @@ import 'package:sdlc_toy/holiday_planner/core/calendar_date.dart';
 import 'package:sdlc_toy/holiday_planner/core/school.dart';
 import 'package:sdlc_toy/holiday_planner/server/api_handler.dart';
 import 'package:sdlc_toy/holiday_planner/server/preregistration_store.dart';
+import 'package:sdlc_toy/holiday_planner/server/report_store.dart';
 import 'package:sdlc_toy/holiday_planner/server/server_logger.dart';
 import 'package:sdlc_toy/holiday_planner/server/sources.dart';
 import 'package:shelf/shelf.dart';
@@ -62,6 +63,7 @@ class _Rig {
       neis: neis,
       holidays: _FakeHolidays(),
       preregistrations: InMemoryPreregistrationStore(),
+      reports: InMemoryReportStore(),
       logger: logger,
       siteBaseUrl: Uri.parse('https://example.test'),
       today: () => const CalendarDate(2027, 5, 1),

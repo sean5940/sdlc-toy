@@ -8,6 +8,7 @@ import '../core/planner_calendar.dart';
 import '../core/school.dart';
 import '../core/validation.dart';
 import 'preregistration_store.dart';
+import 'report_store.dart';
 import 'school_pages.dart';
 import 'server_logger.dart';
 import 'sources.dart';
@@ -24,6 +25,7 @@ Handler createApiHandler({
   required PreregistrationStore preregistrations,
   required ServerLogger logger,
   required Uri siteBaseUrl,
+  required ReportStore reports,
   CalendarDate Function()? today,
 }) {
   final clock = today ?? _koreaToday;
@@ -34,6 +36,7 @@ Handler createApiHandler({
       neis,
       holidays,
       preregistrations,
+      reports,
       siteBaseUrl,
       clock,
     );
@@ -52,6 +55,7 @@ Future<_Outcome> _dispatch(
   NeisSource neis,
   HolidaySource holidays,
   PreregistrationStore preregistrations,
+  ReportStore reports,
   Uri siteBaseUrl,
   CalendarDate Function() today,
 ) async {
@@ -87,6 +91,10 @@ Future<_Outcome> _dispatch(
     if (isPost && path == 'api/preregistrations') {
       route = '/api/preregistrations';
       return _done(route, await _preregister(request, preregistrations));
+    }
+    if (isPost && path == 'api/reports') {
+      route = '/api/reports';
+      return _done(route, await _report(request, reports, today()));
     }
     return _done(route, _error(404, 'not_found'));
   } on _BadRequest {
@@ -197,6 +205,16 @@ Future<PlannerCalendar> _calendarFor(
     scheduleEnd: schedule.lastDate,
     schoolClosures: schedule.closures,
     holidays: holidayDates,
+    scheduleRows: [
+      for (final r in schedule.rows)
+        ScheduleRow(
+          date: r.date,
+          category: r.category,
+          eventName: r.eventName,
+          grades: r.grades,
+          loadedAt: r.loadedAt,
+        ),
+    ],
   );
 }
 
@@ -284,5 +302,50 @@ Future<({Response response, String? kind})> _preregister(
     return _error(400, 'invalid_email');
   }
   await store.add(email);
+  return _json(201, <String, Object?>{});
+}
+
+const Set<String> _reportReasons = {'wrong_schedule', 'not_fit', 'other'};
+const Set<String> _reportDateKinds = {
+  'holiday',
+  'closure',
+  'partial_grade',
+  'workday',
+};
+
+Future<({Response response, String? kind})> _report(
+  Request request,
+  ReportStore store,
+  CalendarDate today,
+) async {
+  final body = await _readJsonObject(request);
+  final reason = _stringField(body, 'reason');
+  if (!_reportReasons.contains(reason)) throw const _BadRequest();
+  final wrongDateText = body['wrong_date'];
+  final CalendarDate? wrongDate;
+  if (wrongDateText == null) {
+    wrongDate = null;
+  } else if (wrongDateText is String) {
+    try {
+      wrongDate = CalendarDate.parse(wrongDateText);
+    } on FormatException {
+      throw const _BadRequest();
+    }
+  } else {
+    throw const _BadRequest();
+  }
+  final dateKind = body['date_kind'];
+  if (dateKind != null &&
+      !(dateKind is String && _reportDateKinds.contains(dateKind))) {
+    throw const _BadRequest();
+  }
+  await store.add(
+    ScheduleReport(
+      reason: reason,
+      wrongDate: wrongDate,
+      dateKind: dateKind as String?,
+      receivedOn: today,
+    ),
+  );
   return _json(201, <String, Object?>{});
 }

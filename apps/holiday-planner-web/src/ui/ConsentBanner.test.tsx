@@ -9,9 +9,9 @@ import { PlannerProvider } from './PlannerProvider';
 import { ConsentBanner } from './screens';
 import {
   byUxKey,
-  toyVentureGoR201ConsentAcceptButton,
-  toyVentureGoR201ConsentBanner,
-  toyVentureGoR201ConsentRejectButton,
+  toyVentureGoR301ConsentAcceptButton,
+  toyVentureGoR301ConsentBanner,
+  toyVentureGoR301ConsentRejectButton,
 } from './uxKeys';
 
 const api: PlannerApi = {
@@ -40,9 +40,9 @@ function mount(saved?: ConsentChoice) {
       <ConsentBanner />
     </PlannerProvider>,
   );
-  const banner = () => view.container.querySelector(byUxKey(toyVentureGoR201ConsentBanner));
-  const accept = () => view.container.querySelector<HTMLButtonElement>(byUxKey(toyVentureGoR201ConsentAcceptButton));
-  const reject = () => view.container.querySelector<HTMLButtonElement>(byUxKey(toyVentureGoR201ConsentRejectButton));
+  const banner = () => view.container.querySelector(byUxKey(toyVentureGoR301ConsentBanner));
+  const accept = () => view.container.querySelector<HTMLButtonElement>(byUxKey(toyVentureGoR301ConsentAcceptButton));
+  const reject = () => view.container.querySelector<HTMLButtonElement>(byUxKey(toyVentureGoR301ConsentRejectButton));
   return { store, banner, accept, reject };
 }
 

@@ -74,10 +74,22 @@ describe('메타데이터', () => {
   });
 
   it('안내 페이지 title 에 학교 이름과 재량휴업일, 서비스 이름이 들어 있다', () => {
-    const meta = guideMetadata('예시초등학교', '7010001', '2027-05-01');
+    const meta = guideMetadata('예시초등학교', '7010001');
 
     expect(meta.title).toBe('예시초등학교 재량휴업일과 방학 - 가족 연휴 계산기');
     expect(meta.alternates?.canonical).toBe('/schools/7010001');
+  });
+
+  it('안내 페이지 설명은 일부 학년만 쉬는 날을 말하고 빌드 날을 자료 기준일로 적지 않는다', () => {
+    const meta = guideMetadata('예시초등학교', '7010001');
+    const { school } = guideSchool('7010001', '예시초등학교');
+    const page = guideWebPageJsonLd(base, school, '2027-05-01') as Record<string, unknown>;
+
+    expect(meta.description).toBe(
+      '예시초등학교의 다가오는 재량휴업일·방학과 함께 쉬려면 필요한 연차 일수를 정리했어요. 일부 학년만 쉬는 날은 따로 모았어요.',
+    );
+    expect(page.description).toBe(meta.description);
+    expect(meta.description).not.toContain('2027-05-01');
   });
 });
 
@@ -117,5 +129,13 @@ describe('sitemap·robots·llms.txt', () => {
     expect(text).toContain('- [계산기](https://example.test/)');
     expect(text).toContain('- [서비스 안내](https://example.test/about)');
     expect(text).toContain('초등학교 2곳');
+  });
+
+  it('llms.txt 안내 페이지 설명은 일부 학년만 쉬는 날과 NEIS 자료 날짜를 함께 알린다', () => {
+    const text = llmsText(base, data);
+
+    expect(text).toContain(
+      '안내 페이지마다 일부 학년만 쉬는 날을 따로 모았어요. 학사일정을 NEIS 에서 받은 날짜(NEIS 자료 날짜)를 알면 함께 적었어요.',
+    );
   });
 });

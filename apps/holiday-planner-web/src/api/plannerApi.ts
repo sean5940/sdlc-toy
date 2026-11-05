@@ -1,6 +1,7 @@
 import type { IsoDate } from '../core/calendarDate';
 import { calendarFromJson } from '../core/plannerCalendar';
 import type { PlannerCalendar } from '../core/plannerCalendar';
+import type { DateKind } from '../core/scheduleClassifier';
 import { schoolFromJson } from '../core/school';
 import type { School } from '../core/school';
 
@@ -22,12 +23,18 @@ export class PlannerServerError extends PlannerApiError {
 
 export type ReportReason = 'wrong_schedule' | 'not_fit' | 'other';
 
+export interface ReportPayload {
+  reason: ReportReason;
+  wrongDate: IsoDate | null;
+  dateKind: DateKind | null;
+}
+
 export interface PlannerApi {
   searchSchools(normalizedQuery: string): Promise<School[]>;
   lookupSchool(schoolCode: string): Promise<School | null>;
   fetchCalendar(school: School, from: IsoDate): Promise<PlannerCalendar>;
   preregister(email: string): Promise<void>;
-  submitReport(reason: ReportReason): Promise<void>;
+  submitReport(report: ReportPayload): Promise<void>;
 }
 
 const defaultTimeoutMs = 10000;
@@ -136,6 +143,11 @@ export function createHttpPlannerApi(options?: {
     fetchCalendar: (school, from) =>
       post('/api/calendar', { school, from }, async (r) => calendarFromJson(await r.json())),
     preregister: (email) => post('/api/preregistrations', { email, consent: true }, ignoreBody),
-    submitReport: (reason) => post('/api/reports', { reason }, ignoreBody),
+    submitReport: (report) =>
+      post(
+        '/api/reports',
+        { reason: report.reason, wrong_date: report.wrongDate, date_kind: report.dateKind },
+        ignoreBody,
+      ),
   };
 }

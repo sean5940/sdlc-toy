@@ -9,6 +9,7 @@ import 'package:http/testing.dart';
 import 'package:sdlc_toy/holiday_planner/api/planner_api.dart';
 import 'package:sdlc_toy/holiday_planner/server/api_handler.dart';
 import 'package:sdlc_toy/holiday_planner/server/preregistration_store.dart';
+import 'package:sdlc_toy/holiday_planner/server/report_store.dart';
 import 'package:sdlc_toy/holiday_planner/server/server_logger.dart';
 import 'package:sdlc_toy/holiday_planner/server/sources.dart';
 
@@ -93,6 +94,7 @@ void main() {
           serviceKey: _kasiKey,
         ),
         preregistrations: InMemoryPreregistrationStore(),
+        reports: InMemoryReportStore(),
         logger: RecordingServerLogger(),
         siteBaseUrl: Uri.parse('https://example.test'),
         today: () => today,

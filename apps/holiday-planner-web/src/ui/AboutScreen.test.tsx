@@ -10,10 +10,10 @@ import { PlannerProvider } from './PlannerProvider';
 import { AboutScreen } from './screens';
 import {
   byUxKey,
-  toyVentureGoR205ConsentChangeButton,
-  toyVentureGoR205ConsentStatus,
-  toyVentureGoR205SchoolNotice,
-  toyVentureGoR205ServiceIntro,
+  toyVentureGoR305ConsentChangeButton,
+  toyVentureGoR305ConsentStatus,
+  toyVentureGoR305SchoolNotice,
+  toyVentureGoR305ServiceIntro,
 } from './uxKeys';
 
 const api: PlannerApi = {
@@ -47,8 +47,8 @@ function setup(saved?: ConsentChoice) {
 function mount(saved?: ConsentChoice) {
   const { store, tree } = setup(saved);
   const view = render(tree);
-  const status = () => view.container.querySelector(byUxKey(toyVentureGoR205ConsentStatus));
-  const change = () => view.container.querySelector<HTMLButtonElement>(byUxKey(toyVentureGoR205ConsentChangeButton));
+  const status = () => view.container.querySelector(byUxKey(toyVentureGoR305ConsentStatus));
+  const change = () => view.container.querySelector<HTMLButtonElement>(byUxKey(toyVentureGoR305ConsentChangeButton));
   return { store, status, change, container: view.container };
 }
 
@@ -100,8 +100,8 @@ describe('AboutScreen', () => {
 
     expect(html).toContain('학교 공지로 날짜를 확인하세요');
     expect(html).toContain('분석 쿠키');
-    expect(html).toContain(toyVentureGoR205ServiceIntro);
-    expect(html).toContain(toyVentureGoR205SchoolNotice);
-    expect(html).not.toContain(toyVentureGoR205ConsentChangeButton);
+    expect(html).toContain(toyVentureGoR305ServiceIntro);
+    expect(html).toContain(toyVentureGoR305SchoolNotice);
+    expect(html).not.toContain(toyVentureGoR305ConsentChangeButton);
   });
 });

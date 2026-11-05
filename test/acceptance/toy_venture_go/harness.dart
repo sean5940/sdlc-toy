@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sdlc_toy/holiday_planner/core/planner_calendar.dart';
 import 'package:sdlc_toy/holiday_planner/server/api_handler.dart';
 import 'package:sdlc_toy/holiday_planner/server/preregistration_store.dart';
+import 'package:sdlc_toy/holiday_planner/server/report_store.dart';
 import 'package:sdlc_toy/holiday_planner/server/server_logger.dart';
 import 'package:sdlc_toy/holiday_planner/storage/planner_store.dart';
 import 'package:sdlc_toy/holiday_planner/ui/holiday_planner_app.dart';
@@ -205,11 +206,13 @@ class ServerRig {
     : neis = FakeNeis(),
       holidays = FakeHolidays(),
       preregistrations = InMemoryPreregistrationStore(),
+      reports = InMemoryReportStore(),
       logger = RecordingServerLogger() {
     handler = createApiHandler(
       neis: neis,
       holidays: holidays,
       preregistrations: preregistrations,
+      reports: reports,
       logger: logger,
       siteBaseUrl: Uri.parse('https://example.test'),
       today: () => today,
@@ -219,6 +222,7 @@ class ServerRig {
   final FakeNeis neis;
   final FakeHolidays holidays;
   final InMemoryPreregistrationStore preregistrations;
+  final InMemoryReportStore reports;
   final RecordingServerLogger logger;
   late final Handler handler;
 }

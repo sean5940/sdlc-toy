@@ -9,6 +9,8 @@ import type { BreakPlan } from '../core/breakPlanner';
 import { todayInSeoul } from '../core/calendarDate';
 import type { IsoDate } from '../core/calendarDate';
 import type { PlannerCalendar } from '../core/plannerCalendar';
+import { classifySchedule, planInputOf } from '../core/scheduleClassifier';
+import type { ScheduleView } from '../core/scheduleClassifier';
 import type { School } from '../core/school';
 import type { PlannerStore } from '../storage/plannerStore';
 
@@ -24,6 +26,7 @@ export interface PlanResult {
   calendar: PlannerCalendar;
   today: IsoDate;
   plan: BreakPlan | null;
+  view: ScheduleView;
 }
 
 export interface PlannerProviderProps {
@@ -71,15 +74,10 @@ export function PlannerProvider(props: PlannerProviderProps): React.JSX.Element 
       // 앞 단계가 던지면 저장·결과·이동은 하지 않고 던진 예외를 그대로 올린다.
       async calculate(school, leaveDays) {
         const calendar = await api.fetchCalendar(school, today);
-        const plan = planBreak({
-          today,
-          scheduleEnd: calendar.scheduleEnd,
-          holidays: calendar.holidays,
-          schoolClosures: calendar.schoolClosures,
-          leaveDays,
-        });
+        const view = classifySchedule({ today, calendar, level: school.level });
+        const plan = planBreak({ ...planInputOf(view, calendar, today), leaveDays });
         store.saveSchool(school);
-        setResult({ id: nextResultId(), school, leaveDays, calendar, today, plan });
+        setResult({ id: nextResultId(), school, leaveDays, calendar, today, plan, view });
         navigator.push('/result');
       },
     }),
