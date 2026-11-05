@@ -1,6 +1,8 @@
 @Tags(['acceptance'])
 library;
 
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sdlc_toy/holiday_planner/core/calendar_date.dart';
 import 'package:sdlc_toy/holiday_planner/core/school.dart';
@@ -185,3 +187,14 @@ class R3ServerRig {
   final RecordingServerLogger logger;
   late final Handler handler;
 }
+
+/// 서버 처리기에 JSON 본문 POST 요청을 보낸다.
+Future<Response> postJson(Handler handler, String path, Object body) async =>
+    handler(
+      Request(
+        'POST',
+        Uri.parse('https://example.test$path'),
+        body: jsonEncode(body),
+        headers: {'content-type': 'application/json'},
+      ),
+    );
