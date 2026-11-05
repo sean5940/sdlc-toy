@@ -14,10 +14,10 @@ import {
 } from '../analytics/events';
 import type { PlanCalculatedParams } from '../analytics/events';
 import { PlannerOffline } from '../api/plannerApi';
-import type { ReportReason } from '../api/plannerApi';
+import type { ReportPayload, ReportReason } from '../api/plannerApi';
 import { addDays } from '../core/calendarDate';
 import type { IsoDate } from '../core/calendarDate';
-import { closureLines, partialLines } from '../core/scheduleClassifier';
+import { closureLines, dateKindLabel, kindOf, partialLines } from '../core/scheduleClassifier';
 import { schoolLevelLabel } from '../core/school';
 import type { School } from '../core/school';
 import { isSearchableQuery, normalizeSearchQuery, parseLeaveDays, validateSignup } from '../core/validation';
@@ -25,6 +25,7 @@ import type { SignupProblem } from '../core/validation';
 import type { ConsentChoice } from '../storage/plannerStore';
 import { DateStrip } from './DateStrip';
 import { usePlanner } from './PlannerProvider';
+import { ReportCalendar } from './ReportCalendar';
 import { ScheduleLists, SourceStamp } from './ResultSections';
 import {
   toyVentureGoR302AlertTitle,
@@ -54,6 +55,8 @@ import {
   toyVentureGoR302ServiceGuideLink,
   toyVentureGoR302ServiceName,
   toyVentureGoR304BackToResultLink,
+  toyVentureGoR304DateHint,
+  toyVentureGoR304DateKind,
   toyVentureGoR304ReasonNotFit,
   toyVentureGoR304ReasonOther,
   toyVentureGoR304ReasonRequired,
@@ -62,6 +65,7 @@ import {
   toyVentureGoR304ReportSubmitButton,
   toyVentureGoR304RequestError,
   toyVentureGoR304RetryButton,
+  toyVentureGoR304SelectedDate,
   toyVentureGoR304ServiceGuideLink,
   toyVentureGoR304ServiceName,
   toyVentureGoR305ServiceGuideLink,
@@ -600,17 +604,26 @@ const reportReasons: { value: ReportReason; uxKey: string; label: string }[] = [
   { value: 'other', uxKey: toyVentureGoR304ReasonOther, label: '기타' },
 ];
 
-export function ReportScreen(): React.JSX.Element {
-  const { api, navigator } = usePlanner();
+export function ReportScreen(): React.JSX.Element | null {
+  const { api, navigator, result } = usePlanner();
   const [reason, setReason] = useState<ReportReason | null>(null);
+  const [wrongDate, setWrongDate] = useState<IsoDate | null>(null);
   const [required, setRequired] = useState(false);
   const [report, setReport] = useState<ReportState>({ status: 'idle' });
   const firstRadio = useRef<HTMLInputElement>(null);
 
-  const send = async (picked: ReportReason): Promise<void> => {
+  useEffect(() => {
+    if (result === null) navigator.replace('/');
+  }, [result, navigator]);
+
+  if (result === null) return null;
+  const { period } = result.view;
+  const dateKind = wrongDate === null ? null : kindOf(result.view, wrongDate);
+
+  const send = async (payload: ReportPayload): Promise<void> => {
     setReport({ status: 'sending' });
     try {
-      await api.submitReport({ reason: picked, wrongDate: null, dateKind: null });
+      await api.submitReport(payload);
       setReport({ status: 'done' });
     } catch (err) {
       setReport({ status: 'error', offline: err instanceof PlannerOffline });
@@ -625,7 +638,7 @@ export function ReportScreen(): React.JSX.Element {
       firstRadio.current?.focus();
       return;
     }
-    void send(reason);
+    void send({ reason, wrongDate, dateKind });
   };
 
   const pick = (value: ReportReason): void => {
@@ -661,6 +674,29 @@ export function ReportScreen(): React.JSX.Element {
               사유를 하나 골라 주세요
             </p>
           ) : null}
+          <fieldset className="flex min-w-0 flex-col gap-2">
+            <legend className="mb-2 font-bold">틀린 날짜</legend>
+            {period !== null ? (
+              <p {...uxKey(toyVentureGoR304DateHint)} className="text-sm text-muted-foreground">
+                계산 기간 {period.start} ~ {period.end} 안에서 하루를 골라요
+              </p>
+            ) : null}
+            <p className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-muted-foreground">고른 날짜</span>
+              <span {...uxKey(toyVentureGoR304SelectedDate)} className="font-bold tabular-nums">
+                {wrongDate ?? '아직 고르지 않았어요'}
+              </span>
+              {dateKind !== null ? (
+                <span
+                  {...uxKey(toyVentureGoR304DateKind)}
+                  className="rounded-[4px] border border-dashed border-muted-foreground px-1 text-sm"
+                >
+                  {dateKindLabel(dateKind)}
+                </span>
+              ) : null}
+            </p>
+            <ReportCalendar period={period} selected={wrongDate} onSelect={setWrongDate} />
+          </fieldset>
           {report.status === 'error' ? (
             <div className="flex flex-wrap items-center gap-3">
               <p {...uxKey(toyVentureGoR304RequestError)} role="alert" className="text-sm font-bold text-destructive">
@@ -671,7 +707,7 @@ export function ReportScreen(): React.JSX.Element {
                 {...uxKey(toyVentureGoR304RetryButton)}
                 className={screenButtonClass}
                 onClick={() => {
-                  if (reason !== null) void send(reason);
+                  if (reason !== null) void send({ reason, wrongDate, dateKind });
                 }}
               >
                 다시 시도
@@ -1014,11 +1050,4 @@ export function SiteFooter(props: { screen: FrameScreen }): React.JSX.Element {
   );
 }
 
-// 인터페이스 스텁이다. 신고 달력을 구현하는 task 가 몸통을 채운다.
-export function ReportCalendar(props: {
-  period: { start: IsoDate; end: IsoDate } | null;
-  selected: IsoDate | null;
-  onSelect(date: IsoDate): void;
-}): React.JSX.Element | null {
-  return null;
-}
+export { ReportCalendar };
