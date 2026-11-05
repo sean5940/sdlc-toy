@@ -11,14 +11,19 @@ import { PlannerProvider, usePlanner } from './PlannerProvider';
 import { ResultScreen } from './screens';
 import {
   byUxKey,
-  toyVentureGoR202AlertTitle,
-  toyVentureGoR202BreakRange,
-  toyVentureGoR202LeaveDates,
-  toyVentureGoR202LeaveUsed,
-  toyVentureGoR202PricingOpenButton,
-  toyVentureGoR202ReportLink,
-  toyVentureGoR202SchoolNotice,
-  toyVentureGoR202UnpublishedNote,
+  toyVentureGoR302AlertTitle,
+  toyVentureGoR302BreakRange,
+  toyVentureGoR302ClosureEmpty,
+  toyVentureGoR302ClosureList,
+  toyVentureGoR302DataDate,
+  toyVentureGoR302DataDateUnknown,
+  toyVentureGoR302LeaveDates,
+  toyVentureGoR302LeaveUsed,
+  toyVentureGoR302PartialList,
+  toyVentureGoR302PricingOpenButton,
+  toyVentureGoR302ReportLink,
+  toyVentureGoR302SchoolNotice,
+  toyVentureGoR302UnpublishedNote,
 } from './uxKeys';
 
 const school: School = {
@@ -127,28 +132,105 @@ describe('ResultScreen 날짜 칸 띠', () => {
   });
 });
 
+// mayCalendar 와 같은 날짜에 학사일정 행을 붙였다. 05-03 은 전 학년이 쉬고 05-04 는 1·2학년만 쉰다.
+const rowCalendar: PlannerCalendar = {
+  ...mayCalendar,
+  scheduleRows: [
+    { date: '2027-05-03', category: '휴업일', eventName: '재량휴업일', grades: ['Y', 'Y', 'Y', 'Y', 'Y', 'Y'], loadedAt: null },
+    { date: '2027-05-04', category: '휴업일', eventName: '학년 체험학습 휴업', grades: ['Y', 'Y', 'N', 'N', 'N', 'N'], loadedAt: null },
+  ],
+};
+
+describe('ResultScreen 날짜 칸 띠의 날짜 종류', () => {
+  it('연차 0일 결과에서 전 학년이 쉬는 휴업일 칸은 휴업 글자와 빨간 숫자를 갖는다', async () => {
+    const { open, cell } = mount(rowCalendar, 0);
+    await open();
+
+    expect(cell('2027-05-03')?.textContent).toContain('휴업');
+    expect(cell('2027-05-03')?.querySelectorAll('span')[1]?.className).toContain('text-destructive');
+  });
+
+  it('일부 학년만 쉬는 날 칸은 점선 테두리와 일부 학년 글자를 갖고 숫자는 빨갛지 않다', async () => {
+    const { open, cell } = mount(rowCalendar, 2);
+    await open();
+
+    const partial = cell('2027-05-04');
+    expect(partial?.textContent).toContain('일부 학년');
+    expect(partial?.className).toContain('border-dashed');
+    expect(partial?.querySelectorAll('span')[1]?.className).not.toContain('text-destructive');
+  });
+});
+
+describe('ResultScreen 자료 날짜 도장', () => {
+  it('적재 시각이 있는 자료는 자료 날짜 도장과 공지 확인 안내를 보이고 확인 못 함 도장은 없다', async () => {
+    const loaded: PlannerCalendar = {
+      ...rowCalendar,
+      scheduleRows: rowCalendar.scheduleRows?.map((row) => ({ ...row, loadedAt: '20270428101500' })),
+    };
+    const { open, key } = mount(loaded, 2);
+    await open();
+
+    expect(key(toyVentureGoR302DataDate)?.textContent).toBe('NEIS 자료 2027-04-28 기준');
+    expect(key(toyVentureGoR302SchoolNotice)?.textContent).toBe('학교 공지로 날짜를 확인하세요');
+    expect(key(toyVentureGoR302DataDateUnknown)).toBeNull();
+  });
+
+  it('적재 시각을 모르는 자료는 확인 못 함 도장만 보이고 화면에 NEIS 자료 글자가 없다', async () => {
+    const { open, key, container } = mount(rowCalendar, 2);
+    await open();
+
+    expect(key(toyVentureGoR302DataDateUnknown)?.textContent).toBe('자료 날짜를 확인하지 못했어요');
+    expect(key(toyVentureGoR302DataDate)).toBeNull();
+    expect(container.textContent).not.toContain('NEIS 자료');
+  });
+});
+
+describe('ResultScreen 날짜 칸 띠의 달 표시', () => {
+  const monthCaption = (container: HTMLElement) =>
+    container.querySelector('[role="region"]')?.previousElementSibling?.textContent;
+
+  it('띠의 칸이 모두 한 달 안에 있으면 띠 위에 그 달 하나만 보인다', async () => {
+    // 2027-05-14 는 금요일이라 05-14 ~ 05-16 이 가장 긴 연휴이고 띠는 05-13 ~ 05-17 이다.
+    const { open, container } = mount({ scheduleEnd: '2027-05-31', schoolClosures: [], holidays: ['2027-05-14'] }, 0);
+    await open();
+
+    expect(monthCaption(container)).toBe('2027년 5월');
+  });
+
+  it('띠의 칸이 두 달에 걸치면 띠 위에 처음 달과 끝 달이 이어서 보인다', async () => {
+    const { open, container } = mount(mayCalendar, 2);
+    await open();
+
+    expect(monthCaption(container)).toBe('2027년 4월 ~ 2027년 5월');
+  });
+});
+
 describe('ResultScreen 빈 결과와 미공개 표시', () => {
-  it('학사일정이 비어 plan 이 없으면 구간·띠·연차 줄은 없고 공지·신고·알림 칸은 남는다', async () => {
+  it('학사일정이 비어 연휴가 없으면 구간·띠·연차 줄·두 목록은 없고 자료 날짜 도장·공지·신고·알림 칸은 남는다', async () => {
     const { open, key, container } = mount({ scheduleEnd: null, schoolClosures: [], holidays: [] }, 2);
     await open();
 
-    expect(key(toyVentureGoR202BreakRange)).toBeNull();
-    expect(key(toyVentureGoR202LeaveDates)).toBeNull();
-    expect(key(toyVentureGoR202LeaveUsed)).toBeNull();
-    expect(key(toyVentureGoR202UnpublishedNote)).toBeNull();
+    expect(key(toyVentureGoR302BreakRange)).toBeNull();
+    expect(key(toyVentureGoR302LeaveDates)).toBeNull();
+    expect(key(toyVentureGoR302LeaveUsed)).toBeNull();
+    expect(key(toyVentureGoR302UnpublishedNote)).toBeNull();
     expect(container.querySelector('li[data-date]')).toBeNull();
-    expect(key(toyVentureGoR202SchoolNotice)).not.toBeNull();
-    expect(key(toyVentureGoR202ReportLink)).not.toBeNull();
-    expect(key(toyVentureGoR202AlertTitle)).not.toBeNull();
-    expect(key(toyVentureGoR202PricingOpenButton)).not.toBeNull();
+    expect(key(toyVentureGoR302ClosureList)).toBeNull();
+    expect(key(toyVentureGoR302PartialList)).toBeNull();
+    expect(key(toyVentureGoR302ClosureEmpty)).toBeNull();
+    expect(key(toyVentureGoR302DataDateUnknown)).not.toBeNull();
+    expect(key(toyVentureGoR302SchoolNotice)).not.toBeNull();
+    expect(key(toyVentureGoR302ReportLink)).not.toBeNull();
+    expect(key(toyVentureGoR302AlertTitle)).not.toBeNull();
+    expect(key(toyVentureGoR302PricingOpenButton)).not.toBeNull();
   });
 
   it('연차 0일 결과에서는 날짜 목록 대신 연차 없이 쉬는 구간이라는 안내가 보인다', async () => {
     const { open, key } = mount(mayCalendar, 0);
     await open();
 
-    expect(key(toyVentureGoR202LeaveDates)?.textContent).toBe('연차 없이 쉬는 구간이에요');
-    expect(key(toyVentureGoR202LeaveUsed)?.textContent).toBe('연차 0일 사용');
+    expect(key(toyVentureGoR302LeaveDates)?.textContent).toBe('연차 없이 쉬는 구간이에요');
+    expect(key(toyVentureGoR302LeaveUsed)?.textContent).toBe('연차 0일 사용');
   });
 });
 
@@ -244,7 +326,7 @@ describe('ResultScreen 분석 이벤트', () => {
     const { open, container, sent, paths } = mountWithSpy(mayCalendar);
     await open(2);
 
-    fireEvent.click(container.querySelector(byUxKey(toyVentureGoR202ReportLink))!);
+    fireEvent.click(container.querySelector(byUxKey(toyVentureGoR302ReportLink))!);
 
     expect(sent('schedule_report_click')).toHaveLength(1);
     expect(paths[paths.length - 1]).toBe('/report');

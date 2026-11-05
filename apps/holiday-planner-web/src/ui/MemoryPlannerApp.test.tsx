@@ -59,8 +59,8 @@ describe('MemoryPlannerApp 의 공통 머리글과 바닥글', () => {
   it.each(screens)('$path 에서 열면 서비스 이름과 서비스 안내 링크가 $number 번 화면 Key 를 단다', ({ path, number }) => {
     const { container } = mount(path);
 
-    const name = container.querySelector(byUxKey(`ux.toy_venture_go_r2.${number}.service_name`));
-    const guide = container.querySelector(byUxKey(`ux.toy_venture_go_r2.${number}.service_guide_link`));
+    const name = container.querySelector(byUxKey(`ux.toy_venture_go_r3.${number}.service_name`));
+    const guide = container.querySelector(byUxKey(`ux.toy_venture_go_r3.${number}.service_guide_link`));
     expect(name?.textContent).toBe('가족 연휴 계산기');
     expect(guide?.textContent).toBe('서비스 안내');
   });
@@ -75,7 +75,7 @@ describe('MemoryPlannerApp 의 공통 머리글과 바닥글', () => {
     const { container } = mount('/result');
 
     expect(currentPath()).toBe('/');
-    expect(container.querySelector(byUxKey('ux.toy_venture_go_r2.01.service_name'))?.textContent).toBe('가족 연휴 계산기');
+    expect(container.querySelector(byUxKey('ux.toy_venture_go_r3.01.service_name'))?.textContent).toBe('가족 연휴 계산기');
   });
 
   it('바닥글 서비스 안내를 누르면 서비스 안내 경로로 이동하고 이동 알림을 한 번 받는다', async () => {
@@ -83,7 +83,7 @@ describe('MemoryPlannerApp 의 공통 머리글과 바닥글', () => {
     const { container } = mount('/', onNavigate);
     expect(onNavigate).not.toHaveBeenCalled();
 
-    await userEvent.click(container.querySelector(byUxKey('ux.toy_venture_go_r2.01.service_guide_link')) as Element);
+    await userEvent.click(container.querySelector(byUxKey('ux.toy_venture_go_r3.01.service_guide_link')) as Element);
 
     expect(currentPath()).toBe('/about');
     expect(onNavigate.mock.calls).toEqual([['/about']]);
@@ -122,14 +122,14 @@ describe('MemoryPlannerApp 의 공통 머리글과 바닥글', () => {
 
     expect(container.querySelectorAll('footer a[href="/privacy"]')).toHaveLength(1);
     expect(container.querySelectorAll('footer a[href="/operator"]')).toHaveLength(1);
-    expect(container.querySelector(byUxKey('ux.toy_venture_go_r2.02.service_guide_link'))?.textContent).toBe('서비스 안내');
+    expect(container.querySelector(byUxKey('ux.toy_venture_go_r3.02.service_guide_link'))?.textContent).toBe('서비스 안내');
   });
 
   it('머리글 서비스 이름을 누르면 첫 화면으로 돌아가고 이동 알림을 한 번 받는다', async () => {
     const onNavigate = vi.fn();
     const { container } = mount('/report', onNavigate);
 
-    await userEvent.click(container.querySelector(byUxKey('ux.toy_venture_go_r2.04.service_name')) as Element);
+    await userEvent.click(container.querySelector(byUxKey('ux.toy_venture_go_r3.04.service_name')) as Element);
 
     expect(currentPath()).toBe('/');
     expect(onNavigate.mock.calls).toEqual([['/']]);
