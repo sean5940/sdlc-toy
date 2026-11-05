@@ -9,7 +9,7 @@ import type { BreakPlan } from '../core/breakPlanner';
 import { todayInSeoul } from '../core/calendarDate';
 import type { IsoDate } from '../core/calendarDate';
 import type { PlannerCalendar } from '../core/plannerCalendar';
-import { classifySchedule } from '../core/scheduleClassifier';
+import { classifySchedule, planInputOf } from '../core/scheduleClassifier';
 import type { ScheduleView } from '../core/scheduleClassifier';
 import type { School } from '../core/school';
 import type { PlannerStore } from '../storage/plannerStore';
@@ -75,14 +75,7 @@ export function PlannerProvider(props: PlannerProviderProps): React.JSX.Element 
       async calculate(school, leaveDays) {
         const calendar = await api.fetchCalendar(school, today);
         const view = classifySchedule({ today, calendar, level: school.level });
-        // 연휴 계산 입력은 아직 응답의 세 칸에서 만든다. 분류를 구현하는 task 가 planInputOf 로 바꾼다.
-        const plan = planBreak({
-          today,
-          scheduleEnd: calendar.scheduleEnd,
-          holidays: calendar.holidays,
-          schoolClosures: calendar.schoolClosures,
-          leaveDays,
-        });
+        const plan = planBreak({ ...planInputOf(view, calendar, today), leaveDays });
         store.saveSchool(school);
         setResult({ id: nextResultId(), school, leaveDays, calendar, today, plan, view });
         navigator.push('/result');

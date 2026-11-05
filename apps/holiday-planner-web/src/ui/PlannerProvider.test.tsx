@@ -112,4 +112,30 @@ describe('PlannerProvider.calculate', () => {
 
     expect(planner().result?.id).not.toBe(first);
   });
+
+  it('scheduleRows 로 일부 학년 날이 정해진 달력은 그날을 휴업으로 세지 않고 추천 구간을 계산한다', async () => {
+    // 응답의 schoolClosures 는 05-04 를 담지만 05-04 행은 1·2학년만 쉰다.
+    const rowCalendar: PlannerCalendar = {
+      scheduleEnd: '2027-05-09',
+      schoolClosures: ['2027-05-03', '2027-05-04'],
+      holidays: ['2027-05-05'],
+      scheduleRows: [
+        { date: '2027-05-03', category: '휴업일', eventName: '재량휴업일', grades: ['Y', 'Y', 'Y', 'Y', 'Y', 'Y'], loadedAt: null },
+        { date: '2027-05-04', category: '휴업일', eventName: '학년 체험학습 휴업', grades: ['Y', 'Y', 'N', 'N', 'N', 'N'], loadedAt: null },
+      ],
+    };
+    const { planner } = mount(async () => rowCalendar);
+
+    await act(async () => {
+      await planner().calculate(school, 2);
+    });
+
+    expect(planner().result?.plan).toEqual({
+      start: '2027-05-01',
+      end: '2027-05-03',
+      days: 3,
+      leaveDates: ['2027-05-03'],
+    });
+    expect(planner().result?.view.partialDates).toEqual(['2027-05-04']);
+  });
 });
