@@ -62,8 +62,8 @@ export function ReportCalendar(props: {
   containerRef?: React.Ref<HTMLDivElement>;
 }): React.JSX.Element {
   const { period, containerRef } = props;
-  // 계산 기간이 없으면 고를 날이 없으니 날짜 칸 없이 달력 요소만 그린다.
-  if (period === null) return <div ref={containerRef} {...uxKey(toyVentureGoR304DateCalendar)} role="group" tabIndex={-1} />;
+  // 계산 기간이 없거나 그 안에 든 달이 없으면 고를 날이 없으니 날짜 칸 없이 달력 요소만 그린다.
+  if (period === null || monthsInPeriod(period.start, period.end).length === 0) return <div ref={containerRef} {...uxKey(toyVentureGoR304DateCalendar)} role="group" tabIndex={-1} />;
   return <MonthGrid period={period} selected={props.selected} onSelect={props.onSelect} containerRef={containerRef} />;
 }
 

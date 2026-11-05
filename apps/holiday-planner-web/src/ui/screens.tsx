@@ -727,9 +727,7 @@ export function ReportScreen(): React.JSX.Element | null {
                 type="button"
                 {...uxKey(toyVentureGoR304RetryButton)}
                 className={screenButtonClass}
-                onClick={() => {
-                  if (reason !== null) void send({ reason, wrongDate, dateKind });
-                }}
+                onClick={submit}
               >
                 다시 시도
               </button>

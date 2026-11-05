@@ -314,6 +314,20 @@ describe('ReportScreen 보내기 전 날짜 검사', () => {
     expect(key(toyVentureGoR304DateRequired)).toBeNull();
   });
 
+  it('날짜 없이 보낸 신고가 실패한 뒤 학사일정이 틀렸어요로 바꿔 다시 시도를 누르면 요청 없이 날짜 안내가 보이고 초점이 달력으로 간다', async () => {
+    const { sent, need, user } = await mount(['server']);
+
+    await user.click(need(toyVentureGoR304ReasonOther));
+    await user.click(need(toyVentureGoR304ReportSubmitButton));
+    await waitFor(() => expect(need(toyVentureGoR304RetryButton)).toBeTruthy());
+    await user.click(need(toyVentureGoR304ReasonWrongSchedule));
+    await user.click(need(toyVentureGoR304RetryButton));
+
+    expect(sent).toEqual([{ reason: 'other', wrongDate: null, dateKind: null }]);
+    expect(need(toyVentureGoR304DateRequired).textContent).toBe('틀린 날짜를 골라 주세요');
+    expect(need(toyVentureGoR304DateCalendar).contains(document.activeElement)).toBe(true);
+  });
+
   it('계산 기간이 없는 결과에서 학사일정이 틀렸어요 사유는 날짜 안내를 보이고 요청하지 않는다', async () => {
     const { sent, need, user } = await mount([], unpublishedCalendar);
 
@@ -347,6 +361,14 @@ describe('ReportCalendar 달 넘김', () => {
     expect(dateButtonNames(calendar)).toEqual(['2027년 6월 1일', '2027년 6월 2일', '2027년 6월 3일']);
     expect(button(toyVentureGoR304CalendarPrevButton).disabled).toBe(false);
     expect(button(toyVentureGoR304CalendarNextButton).disabled).toBe(true);
+  });
+
+  it('계산 기간의 끝이 시작보다 앞이면 날짜 버튼 없는 빈 달력을 그린다', () => {
+    const view = render(<ReportCalendar period={{ start: '2027-06-03', end: '2027-05-28' }} selected={null} onSelect={() => {}} />);
+
+    const calendar = view.container.querySelector(byUxKey(toyVentureGoR304DateCalendar)) as HTMLElement;
+    expect(calendar).not.toBeNull();
+    expect(calendar.querySelectorAll('button')).toHaveLength(0);
   });
 
   it('고른 날이 둘째 달에 있으면 그 달을 처음부터 보인다', () => {
