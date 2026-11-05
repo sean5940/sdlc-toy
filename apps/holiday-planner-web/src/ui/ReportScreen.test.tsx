@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { ConsentGatedAnalytics } from '../analytics/consentAnalytics';
 import { PlannerOffline, PlannerServerError } from '../api/plannerApi';
-import type { PlannerApi, ReportReason } from '../api/plannerApi';
+import type { PlannerApi, ReportPayload, ReportReason } from '../api/plannerApi';
 import { createMemoryPlannerStore } from '../storage/plannerStore';
 import { PlannerProvider } from './PlannerProvider';
 import { ReportScreen } from './screens';
@@ -29,9 +29,9 @@ function mount(outcomes: Outcome[]) {
     lookupSchool: async () => null,
     fetchCalendar: async () => ({ scheduleEnd: null, schoolClosures: [], holidays: [] }),
     preregister: async () => {},
-    submitReport: async (reason) => {
+    submitReport: async (reason: ReportPayload | ReportReason) => {
       const outcome = outcomes[sent.length] ?? 'ok';
-      sent.push(reason);
+      sent.push(typeof reason === 'string' ? reason : reason.reason);
       if (outcome === 'offline') throw new PlannerOffline();
       if (outcome === 'server') throw new PlannerServerError(500);
       if (outcome === 'pending') await new Promise<void>(() => {});

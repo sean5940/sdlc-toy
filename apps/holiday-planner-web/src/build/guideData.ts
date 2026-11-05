@@ -249,10 +249,15 @@ export function loadGuideData(env: NodeJS.ProcessEnv = process.env): Promise<Gui
   return loading;
 }
 
-export function guideLines(
-  data: GuideSchool,
-  builtOn: IsoDate,
-): { closures: string[]; breaks: string[] } {
+export interface GuideLines {
+  closures: string[];
+  partials: string[];
+  breaks: string[];
+  dataDate: IsoDate | null;
+}
+
+// partials·dataDate 는 스텁 값이다. 안내 페이지를 바꾸는 task 가 분류 결과로 채운다.
+export function guideLines(data: GuideSchool, builtOn: IsoDate): GuideLines {
   const input = { today: builtOn, ...data.calendar };
   const closures = closureEntries(input).map((entry) =>
     entry.kind === 'closure'
@@ -264,5 +269,5 @@ export function guideLines(
       ? `${hint.start} ~ ${hint.end}, 연차 없이 함께 쉬어요`
       : `${hint.start} ~ ${hint.end}, 연차 ${hint.leaveNeeded}일이면 함께 쉬어요`,
   );
-  return { closures, breaks };
+  return { closures, partials: [], breaks, dataDate: null };
 }

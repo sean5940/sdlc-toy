@@ -19,11 +19,32 @@ abstract interface class NeisSource {
   );
 }
 
+class NeisScheduleRow {
+  const NeisScheduleRow({
+    required this.date,
+    required this.category,
+    required this.eventName,
+    required this.grades,
+    required this.loadedAt,
+  });
+
+  final CalendarDate date;
+  final String? category;
+  final String? eventName;
+  final List<String?> grades;
+  final String? loadedAt;
+}
+
 class NeisSchedule {
-  const NeisSchedule({required this.closures, required this.lastDate});
+  const NeisSchedule({
+    required this.closures,
+    required this.lastDate,
+    this.rows = const [],
+  });
 
   final Set<CalendarDate> closures;
   final CalendarDate? lastDate;
+  final List<NeisScheduleRow> rows;
 }
 
 abstract interface class HolidaySource {

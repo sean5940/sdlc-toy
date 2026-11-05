@@ -240,9 +240,12 @@ describe('guideLines', () => {
 
     const lines = guideLines({ school, calendar }, builtOn);
 
+    // partials·dataDate 는 스텁 값이다.
     expect(lines).toEqual({
       closures: ['2027-07-19 ~ 2027-07-23 방학'],
+      partials: [],
       breaks: ['2027-07-17 ~ 2027-07-25, 연차 5일이면 함께 쉬어요'],
+      dataDate: null,
     });
   });
 
@@ -252,6 +255,11 @@ describe('guideLines', () => {
 
     const lines = guideLines({ school, calendar }, builtOn);
 
-    expect(lines).toEqual({ closures: [], breaks: ['2027-05-01 ~ 2027-05-03, 연차 없이 함께 쉬어요'] });
+    expect(lines).toEqual({
+      closures: [],
+      partials: [],
+      breaks: ['2027-05-01 ~ 2027-05-03, 연차 없이 함께 쉬어요'],
+      dataDate: null,
+    });
   });
 });

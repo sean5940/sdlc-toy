@@ -8,6 +8,7 @@ import '../core/planner_calendar.dart';
 import '../core/school.dart';
 import '../core/validation.dart';
 import 'preregistration_store.dart';
+import 'report_store.dart';
 import 'school_pages.dart';
 import 'server_logger.dart';
 import 'sources.dart';
@@ -24,6 +25,7 @@ Handler createApiHandler({
   required PreregistrationStore preregistrations,
   required ServerLogger logger,
   required Uri siteBaseUrl,
+  ReportStore? reports,
   CalendarDate Function()? today,
 }) {
   final clock = today ?? _koreaToday;
