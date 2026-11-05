@@ -27,34 +27,34 @@ import type { ConsentChoice } from '../storage/plannerStore';
 import { usePlanner } from './PlannerProvider';
 import type { PlanResult } from './PlannerProvider';
 import {
-  toyVentureGoR202AlertTitle,
-  toyVentureGoR202BreakRange,
-  toyVentureGoR202LeaveDates,
-  toyVentureGoR202LeaveUsed,
-  toyVentureGoR202PricingOpenButton,
-  toyVentureGoR202ReportLink,
-  toyVentureGoR202ResultEmpty,
-  toyVentureGoR202SchoolNotice,
-  toyVentureGoR202UnpublishedNote,
-  toyVentureGoR201CalculateButton,
-  toyVentureGoR201ConsentAcceptButton,
-  toyVentureGoR201LeaveDaysHint,
-  toyVentureGoR201LeaveDaysInput,
-  toyVentureGoR201ConsentBanner,
-  toyVentureGoR201ConsentRejectButton,
-  toyVentureGoR201RequestError,
-  toyVentureGoR201RetryButton,
-  toyVentureGoR201SchoolPickButton,
-  toyVentureGoR201SchoolResultList,
-  toyVentureGoR201SchoolSearchButton,
-  toyVentureGoR201SchoolSearchInput,
-  toyVentureGoR201SearchEmpty,
-  toyVentureGoR201SearchHint,
-  toyVentureGoR201SelectedSchoolLabel,
-  toyVentureGoR201ServiceGuideLink,
-  toyVentureGoR201ServiceName,
-  toyVentureGoR202ServiceGuideLink,
-  toyVentureGoR202ServiceName,
+  toyVentureGoR302AlertTitle,
+  toyVentureGoR302BreakRange,
+  toyVentureGoR302LeaveDates,
+  toyVentureGoR302LeaveUsed,
+  toyVentureGoR302PricingOpenButton,
+  toyVentureGoR302ReportLink,
+  toyVentureGoR302ResultEmpty,
+  toyVentureGoR302SchoolNotice,
+  toyVentureGoR302UnpublishedNote,
+  toyVentureGoR301CalculateButton,
+  toyVentureGoR301ConsentAcceptButton,
+  toyVentureGoR301LeaveDaysHint,
+  toyVentureGoR301LeaveDaysInput,
+  toyVentureGoR301ConsentBanner,
+  toyVentureGoR301ConsentRejectButton,
+  toyVentureGoR301RequestError,
+  toyVentureGoR301RetryButton,
+  toyVentureGoR301SchoolPickButton,
+  toyVentureGoR301SchoolResultList,
+  toyVentureGoR301SchoolSearchButton,
+  toyVentureGoR301SchoolSearchInput,
+  toyVentureGoR301SearchEmpty,
+  toyVentureGoR301SearchHint,
+  toyVentureGoR301SelectedSchoolLabel,
+  toyVentureGoR301ServiceGuideLink,
+  toyVentureGoR301ServiceName,
+  toyVentureGoR302ServiceGuideLink,
+  toyVentureGoR302ServiceName,
   toyVentureGoR204BackToResultLink,
   toyVentureGoR204ReasonNotFit,
   toyVentureGoR204ReasonOther,
@@ -216,14 +216,14 @@ export function SchoolSearchScreen(): React.JSX.Element {
           <input
             id="school-search-input"
             type="text"
-            {...uxKey(toyVentureGoR201SchoolSearchInput)}
+            {...uxKey(toyVentureGoR301SchoolSearchInput)}
             className={`${inputClass} min-w-0 flex-1`}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
           <button
             type="submit"
-            {...uxKey(toyVentureGoR201SchoolSearchButton)}
+            {...uxKey(toyVentureGoR301SchoolSearchButton)}
             aria-busy={searching}
             disabled={searching}
             className={`${screenButtonClass} disabled:opacity-60`}
@@ -232,19 +232,19 @@ export function SchoolSearchScreen(): React.JSX.Element {
           </button>
         </div>
         <p
-          {...uxKey(toyVentureGoR201SearchHint)}
+          {...uxKey(toyVentureGoR301SearchHint)}
           className={hintWarn ? 'text-sm font-bold text-destructive' : 'text-sm text-muted-foreground'}
         >
           두 글자 이상 넣어 주세요
         </p>
         {search.status === 'error' ? (
           <div className="flex flex-wrap items-center gap-3">
-            <p {...uxKey(toyVentureGoR201RequestError)} role="alert" className="text-sm font-bold text-destructive">
+            <p {...uxKey(toyVentureGoR301RequestError)} role="alert" className="text-sm font-bold text-destructive">
               {failureMessage(search.offline)}
             </p>
             <button
               type="button"
-              {...uxKey(toyVentureGoR201RetryButton)}
+              {...uxKey(toyVentureGoR301RetryButton)}
               className={screenButtonClass}
               onClick={() => void runSearch(lastQuery.current)}
             >
@@ -254,12 +254,12 @@ export function SchoolSearchScreen(): React.JSX.Element {
         ) : null}
       </form>
       {search.status === 'done' && search.results.length === 0 ? (
-        <p {...uxKey(toyVentureGoR201SearchEmpty)} className="text-sm">
+        <p {...uxKey(toyVentureGoR301SearchEmpty)} className="text-sm">
           찾는 학교가 없어요. 학교 이름을 다시 확인해 주세요
         </p>
       ) : null}
       {rows.length > 0 ? (
-        <ul {...uxKey(toyVentureGoR201SchoolResultList)} className="flex min-w-0 flex-col gap-2">
+        <ul {...uxKey(toyVentureGoR301SchoolResultList)} className="flex min-w-0 flex-col gap-2">
           {rows.map((school) => (
             <SchoolRow
               key={school.schoolCode}
@@ -280,7 +280,7 @@ export function SchoolSearchScreen(): React.JSX.Element {
               id="leave-days-input"
               type="text"
               inputMode="numeric"
-              {...uxKey(toyVentureGoR201LeaveDaysInput)}
+              {...uxKey(toyVentureGoR301LeaveDaysInput)}
               className={`${inputClass} min-w-0 flex-1`}
               value={leaveText}
               onChange={(event) => setLeaveText(event.target.value)}
@@ -288,19 +288,19 @@ export function SchoolSearchScreen(): React.JSX.Element {
             <span>일</span>
           </div>
           <p
-            {...uxKey(toyVentureGoR201LeaveDaysHint)}
+            {...uxKey(toyVentureGoR301LeaveDaysHint)}
             className={leaveWarn ? 'text-sm font-bold text-destructive' : 'text-sm text-muted-foreground'}
           >
             0~25 사이 정수로 넣어 주세요
           </p>
           {calc.status === 'error' ? (
             <div className="flex flex-wrap items-center gap-3">
-              <p {...uxKey(toyVentureGoR201RequestError)} role="alert" className="text-sm font-bold text-destructive">
+              <p {...uxKey(toyVentureGoR301RequestError)} role="alert" className="text-sm font-bold text-destructive">
                 {failureMessage(calc.offline)}
               </p>
               <button
                 type="button"
-                {...uxKey(toyVentureGoR201RetryButton)}
+                {...uxKey(toyVentureGoR301RetryButton)}
                 className={screenButtonClass}
                 onClick={retryCalculate}
               >
@@ -310,7 +310,7 @@ export function SchoolSearchScreen(): React.JSX.Element {
           ) : null}
           <button
             type="submit"
-            {...uxKey(toyVentureGoR201CalculateButton)}
+            {...uxKey(toyVentureGoR301CalculateButton)}
             aria-busy={calc.status === 'loading'}
             disabled={calc.status === 'loading'}
             className={`${screenButtonClass} disabled:opacity-60`}
@@ -327,7 +327,7 @@ function SchoolRow(props: { school: School; isSelected: boolean; onPick: (school
   const { school, isSelected, onPick } = props;
   return (
     <li
-      {...(isSelected ? uxKey(toyVentureGoR201SelectedSchoolLabel) : {})}
+      {...(isSelected ? uxKey(toyVentureGoR301SelectedSchoolLabel) : {})}
       className={`flex min-w-0 items-center gap-3 rounded-md border border-border px-4 py-3 ${
         isSelected ? 'bg-card shadow-raised' : ''
       }`}
@@ -343,7 +343,7 @@ function SchoolRow(props: { school: School; isSelected: boolean; onPick: (school
       ) : (
         <button
           type="button"
-          {...uxKey(toyVentureGoR201SchoolPickButton)}
+          {...uxKey(toyVentureGoR301SchoolPickButton)}
           className={screenButtonClass}
           onClick={() => onPick(school)}
         >
@@ -460,12 +460,12 @@ export function ResultScreen(): React.JSX.Element | null {
       </p>
       <h1 className="text-2xl font-bold">함께 쉬는 가장 긴 연휴</h1>
       {plan === null ? (
-        <p {...uxKey(toyVentureGoR202ResultEmpty)} className="font-bold">
+        <p {...uxKey(toyVentureGoR302ResultEmpty)} className="font-bold">
           이 학교의 다음 학사일정이 아직 공개되지 않았어요
         </p>
       ) : (
         <>
-          <p {...uxKey(toyVentureGoR202BreakRange)} className="text-xl font-bold">
+          <p {...uxKey(toyVentureGoR302BreakRange)} className="text-xl font-bold">
             {`${plan.start} ~ ${plan.end}, ${plan.days}일`}
           </p>
           <div
@@ -482,19 +482,19 @@ export function ResultScreen(): React.JSX.Element | null {
           </div>
           <p>
             <span className="font-bold">연차 쓸 날</span>{' '}
-            <span {...uxKey(toyVentureGoR202LeaveDates)}>
+            <span {...uxKey(toyVentureGoR302LeaveDates)}>
               {plan.leaveDates.length === 0 ? '연차 없이 쉬는 구간이에요' : plan.leaveDates.join(', ')}
             </span>
           </p>
-          <p {...uxKey(toyVentureGoR202LeaveUsed)}>연차 {plan.leaveDates.length}일 사용</p>
+          <p {...uxKey(toyVentureGoR302LeaveUsed)}>연차 {plan.leaveDates.length}일 사용</p>
           {calendar.scheduleEnd !== null ? (
-            <p {...uxKey(toyVentureGoR202UnpublishedNote)} className="text-sm text-muted-foreground">
+            <p {...uxKey(toyVentureGoR302UnpublishedNote)} className="text-sm text-muted-foreground">
               {addDays(calendar.scheduleEnd, 1)} 이후 학사일정 미공개
             </p>
           ) : null}
         </>
       )}
-      <p {...uxKey(toyVentureGoR202SchoolNotice)} className="text-sm">
+      <p {...uxKey(toyVentureGoR302SchoolNotice)} className="text-sm">
         학교 공지로 날짜를 확인하세요
       </p>
       <a
@@ -504,7 +504,7 @@ export function ResultScreen(): React.JSX.Element | null {
           analytics.logEvent(scheduleReportClickEvent);
           navigator.push('/report');
         }}
-        {...uxKey(toyVentureGoR202ReportLink)}
+        {...uxKey(toyVentureGoR302ReportLink)}
         className="text-sm underline focus-visible:ring-2 focus-visible:ring-ring"
       >
         학사일정 오류 신고
@@ -566,12 +566,12 @@ export function AlertPanel(): React.JSX.Element {
   return (
     <section className="flex flex-col gap-3 rounded-md border border-border bg-card p-4 text-card-foreground">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 {...uxKey(toyVentureGoR202AlertTitle)} className="flex-1 font-bold">
+        <h2 {...uxKey(toyVentureGoR302AlertTitle)} className="flex-1 font-bold">
           학사일정이 바뀌면 알려 드려요
         </h2>
         <button
           type="button"
-          {...uxKey(open ? toyVentureGoR203PricingCloseButton : toyVentureGoR202PricingOpenButton)}
+          {...uxKey(open ? toyVentureGoR203PricingCloseButton : toyVentureGoR302PricingOpenButton)}
           aria-expanded={open}
           onClick={toggle}
           className={screenButtonClass}
@@ -999,7 +999,7 @@ export function ConsentBanner(): React.JSX.Element | null {
     <section
       role="region"
       aria-label="분석 쿠키 동의"
-      {...uxKey(toyVentureGoR201ConsentBanner)}
+      {...uxKey(toyVentureGoR301ConsentBanner)}
       className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-border bg-card px-4 py-3 text-card-foreground"
     >
       <p className="flex-1 text-sm">방문 통계를 내려고 분석 쿠키를 써도 될까요? 고르기 전에는 아무것도 보내지 않아요.</p>
@@ -1007,7 +1007,7 @@ export function ConsentBanner(): React.JSX.Element | null {
         <button
           type="button"
           data-sdlc-consent="accept"
-          {...uxKey(toyVentureGoR201ConsentAcceptButton)}
+          {...uxKey(toyVentureGoR301ConsentAcceptButton)}
           className={consentButtonClass}
           onClick={() => analytics.setConsent('granted')}
         >
@@ -1016,7 +1016,7 @@ export function ConsentBanner(): React.JSX.Element | null {
         <button
           type="button"
           data-sdlc-consent="reject"
-          {...uxKey(toyVentureGoR201ConsentRejectButton)}
+          {...uxKey(toyVentureGoR301ConsentRejectButton)}
           className={consentButtonClass}
           onClick={() => analytics.setConsent('denied')}
         >
@@ -1030,16 +1030,16 @@ export function ConsentBanner(): React.JSX.Element | null {
 type FrameScreen = '01' | '02' | '04' | '05' | '06';
 
 const serviceNameKeys: Record<FrameScreen, string> = {
-  '01': toyVentureGoR201ServiceName,
-  '02': toyVentureGoR202ServiceName,
+  '01': toyVentureGoR301ServiceName,
+  '02': toyVentureGoR302ServiceName,
   '04': toyVentureGoR204ServiceName,
   '05': toyVentureGoR205ServiceName,
   '06': toyVentureGoR206ServiceName,
 };
 
 const serviceGuideLinkKeys: Record<FrameScreen, string> = {
-  '01': toyVentureGoR201ServiceGuideLink,
-  '02': toyVentureGoR202ServiceGuideLink,
+  '01': toyVentureGoR301ServiceGuideLink,
+  '02': toyVentureGoR302ServiceGuideLink,
   '04': toyVentureGoR204ServiceGuideLink,
   '05': toyVentureGoR205ServiceGuideLink,
   '06': toyVentureGoR206ServiceGuideLink,
