@@ -50,6 +50,18 @@ describe('SchoolGuideView 안내 본문', () => {
     expect(key(toyVentureGoR306GuideEmpty)).toBeNull();
   });
 
+  it('휴업일 줄의 날짜는 휴일 빨강 굵게, 일부 학년 줄의 날짜는 점선 테두리 안에 있다', () => {
+    const { key } = mount(fullLines);
+
+    const closureDate = key(toyVentureGoR306ClosureItem)?.querySelector('span span');
+    expect(closureDate?.textContent).toBe('2027-05-03');
+    expect(closureDate?.className).toContain('text-destructive');
+    expect(closureDate?.className).toContain('font-bold');
+    const partialDate = key(toyVentureGoR306PartialItem)?.querySelector('span span');
+    expect(partialDate?.textContent).toBe('2027-05-04');
+    expect(partialDate?.className).toContain('border-dashed');
+  });
+
   it('일부 학년 날이 없으면 일부 학년 목록은 제목까지 없다', () => {
     const { key, container } = mount({ ...fullLines, partials: [] });
 
