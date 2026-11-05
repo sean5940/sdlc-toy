@@ -269,15 +269,24 @@ describe('안내 데이터의 scheduleRows 확인', () => {
     expect(data.schools).toHaveLength(1);
   });
 
-  it('디스크 cache 에서 읽은 옛 자료도 scheduleRows 가 없으면 같은 오류로 멈춘다', async () => {
+  it('디스크 cache 의 옛 자료에 scheduleRows 가 없으면 cache 를 쓰지 않고 서버에서 다시 받는다', async () => {
     const path = tempCachePath();
     writeFileSync(path, JSON.stringify({ origin: apiOrigin, builtOn, schools: [{ school, calendar: oldCalendar }] }));
     const fresh = sourceOf({ ...oldCalendar, scheduleRows: [] });
 
-    await expect(loadApiGuideDataWithDiskCache(fresh, apiOrigin, builtOn, path)).rejects.toThrow(
+    const data = await loadApiGuideDataWithDiskCache(fresh, apiOrigin, builtOn, path);
+
+    expect(fresh.calls).toBe(1);
+    expect(data.schools[0]?.calendar.scheduleRows).toEqual([]);
+  });
+
+  it('디스크 cache 가 옛 자료이고 서버도 scheduleRows 를 주지 않으면 같은 오류로 멈춘다', async () => {
+    const path = tempCachePath();
+    writeFileSync(path, JSON.stringify({ origin: apiOrigin, builtOn, schools: [{ school, calendar: oldCalendar }] }));
+
+    await expect(loadApiGuideDataWithDiskCache(sourceOf(oldCalendar), apiOrigin, builtOn, path)).rejects.toThrow(
       'guide build: server has no scheduleRows',
     );
-    expect(fresh.calls).toBe(0);
   });
 
   it('fixture 출처는 scheduleRows 가 없어도 던지지 않는다', async () => {

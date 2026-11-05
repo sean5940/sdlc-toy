@@ -196,8 +196,12 @@ const guideDataCache = new Map<string, Promise<GuideData>>();
 const defaultDiskCachePath = '.next/cache/holiday-guide-data.json';
 
 // 새 서버는 NEIS 행이 없는 학교에도 scheduleRows: [] 를 준다. 어느 학교에도 이 칸이 없으면 옛 서버다.
+function hasScheduleRows(data: GuideData): boolean {
+  return data.schools.some((entry) => entry.calendar.scheduleRows !== undefined);
+}
+
 function assertServerHasScheduleRows(data: GuideData): void {
-  if (!data.schools.some((entry) => entry.calendar.scheduleRows !== undefined)) {
+  if (!hasScheduleRows(data)) {
     throw new Error('guide build: server has no scheduleRows');
   }
 }
@@ -211,19 +215,15 @@ export async function loadApiGuideDataWithDiskCache(
   builtOn: IsoDate,
   cachePath: string,
 ): Promise<GuideData> {
-  let cached: GuideData | null = null;
   try {
     const saved = JSON.parse(await readFile(cachePath, 'utf8')) as { origin?: unknown; builtOn?: unknown };
     if (saved.origin === origin && saved.builtOn === builtOn) {
-      cached = await createFixtureGuideDataSource(cachePath).load(builtOn);
+      const cached = await createFixtureGuideDataSource(cachePath).load(builtOn);
+      // 이 검사가 생기기 전 빌드가 남긴 옛 응답 cache 는 쓰지 않고 서버에서 다시 받는다.
+      if (hasScheduleRows(cached)) return cached;
     }
   } catch {
     // 파일이 없거나 깨졌으면 새로 받는다.
-  }
-  if (cached !== null) {
-    // 옛 서버 응답이 cache 에 남아 새 문구로 배포되지 않게 돌려주기 전에도 확인한다.
-    assertServerHasScheduleRows(cached);
-    return cached;
   }
   const data = await source.load(builtOn);
   assertServerHasScheduleRows(data);
