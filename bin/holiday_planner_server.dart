@@ -7,6 +7,7 @@ import 'package:googleapis_auth/auth_io.dart';
 import 'package:http/http.dart' as http;
 import 'package:sdlc_toy/holiday_planner/server/api_handler.dart';
 import 'package:sdlc_toy/holiday_planner/server/preregistration_store.dart';
+import 'package:sdlc_toy/holiday_planner/server/report_store.dart';
 import 'package:sdlc_toy/holiday_planner/server/server_config.dart';
 import 'package:sdlc_toy/holiday_planner/server/server_logger.dart';
 import 'package:sdlc_toy/holiday_planner/server/sources.dart';
@@ -27,6 +28,7 @@ Future<void> main() async {
     scopes: [FirestoreApi.datastoreScope],
   );
   final sourceClient = http.Client();
+  final firestore = FirestoreApi(authClient);
   final handler = createApiHandler(
     neis: HttpNeisSource(client: sourceClient, apiKey: config.neisApiKey),
     holidays: HttpKasiHolidaySource(
@@ -34,7 +36,11 @@ Future<void> main() async {
       serviceKey: config.kasiServiceKey,
     ),
     preregistrations: FirestorePreregistrationStore(
-      firestore: FirestoreApi(authClient),
+      firestore: firestore,
+      projectId: config.projectId,
+    ),
+    reports: FirestoreReportStore(
+      firestore: firestore,
       projectId: config.projectId,
     ),
     logger: StdoutServerLogger(),
