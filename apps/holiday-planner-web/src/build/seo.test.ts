@@ -4,6 +4,7 @@ import {
   aboutFaqJsonLd,
   aboutPageJsonLd,
   guideMetadata,
+  guideSchoolLabel,
   guideWebPageJsonLd,
   llmsText,
   pageMetadata,
@@ -47,7 +48,7 @@ describe('JSON-LD', () => {
   it('안내 페이지는 WebPage 이고 dateModified 가 넘겨 준 빌드 날이다', () => {
     const { school } = guideSchool('7010001', '예시초등학교');
 
-    const data = guideWebPageJsonLd(base, school, '2027-05-01') as Record<string, unknown>;
+    const data = guideWebPageJsonLd(base, school, '2027-05-01', school.name) as Record<string, unknown>;
 
     expect(data['@type']).toBe('WebPage');
     expect(data.dateModified).toBe('2027-05-01');
@@ -57,7 +58,7 @@ describe('JSON-LD', () => {
   it('학교 이름에 <가 들어 있어도 직렬화한 글에 < 문자가 남지 않는다', () => {
     const { school } = guideSchool('7010001', '</script>초등학교');
 
-    const text = serializeJsonLd(guideWebPageJsonLd(base, school, '2027-05-01'));
+    const text = serializeJsonLd(guideWebPageJsonLd(base, school, '2027-05-01', school.name));
 
     expect(text).not.toContain('<');
     expect(JSON.parse(text).name).toContain('</script>초등학교');
@@ -83,13 +84,80 @@ describe('메타데이터', () => {
   it('안내 페이지 설명은 일부 학년만 쉬는 날을 말하고 빌드 날을 자료 기준일로 적지 않는다', () => {
     const meta = guideMetadata('예시초등학교', '7010001');
     const { school } = guideSchool('7010001', '예시초등학교');
-    const page = guideWebPageJsonLd(base, school, '2027-05-01') as Record<string, unknown>;
+    const page = guideWebPageJsonLd(base, school, '2027-05-01', school.name) as Record<string, unknown>;
 
     expect(meta.description).toBe(
       '예시초등학교의 다가오는 재량휴업일·방학과 함께 쉬려면 필요한 연차 일수를 정리했어요. 일부 학년만 쉬는 날은 따로 모았어요.',
     );
     expect(page.description).toBe(meta.description);
     expect(meta.description).not.toContain('2027-05-01');
+  });
+});
+
+describe('안내 페이지 학교 표시 이름', () => {
+  function school(schoolCode: string, name: string, officeName: string): GuideSchool {
+    const entry = guideSchool(schoolCode, name);
+    return { ...entry, school: { ...entry.school, officeName } };
+  }
+
+  it('이름이 하나뿐인 학교는 이름만 쓴다', () => {
+    const schools = [school('1', '예시초등학교', '서울특별시교육청'), school('2', '중앙초등학교', '서울특별시교육청')];
+
+    expect(guideSchoolLabel(schools, '1')).toBe('예시초등학교');
+  });
+
+  it('교육청이 다른 같은 이름 학교는 교육청 이름을 붙여 제목과 설명이 서로 다르다', () => {
+    const schools = [school('1', '중앙초등학교', '서울특별시교육청'), school('2', '중앙초등학교', '부산광역시교육청')];
+
+    const labels = ['1', '2'].map((code) => guideSchoolLabel(schools, code));
+    const metas = ['1', '2'].map((code, i) => guideMetadata(labels[i], code));
+
+    expect(labels).toEqual(['중앙초등학교(서울특별시교육청)', '중앙초등학교(부산광역시교육청)']);
+    expect(metas[0].title).not.toBe(metas[1].title);
+    expect(metas[0].description).not.toBe(metas[1].description);
+  });
+
+  it('같은 교육청 안에서도 이름이 겹치면 학교 코드까지 붙인다', () => {
+    const schools = [
+      school('1', '중앙초등학교', '경기도교육청'),
+      school('2', '중앙초등학교', '경기도교육청'),
+      school('3', '중앙초등학교', '강원특별자치도교육청'),
+    ];
+
+    expect(['1', '2', '3'].map((code) => guideSchoolLabel(schools, code))).toEqual([
+      '중앙초등학교(경기도교육청 1)',
+      '중앙초등학교(경기도교육청 2)',
+      '중앙초등학교(강원특별자치도교육청)',
+    ]);
+  });
+
+  it('이름이 섞인 목록에서 모든 학교의 제목과 설명이 서로 다르다', () => {
+    const schools = [
+      school('1', '중앙초등학교', '서울특별시교육청'),
+      school('2', '중앙초등학교', '서울특별시교육청'),
+      school('3', '중앙초등학교', '부산광역시교육청'),
+      school('4', '예시초등학교', '서울특별시교육청'),
+      school('5', '새싹초등학교', '경기도교육청'),
+      school('6', '새싹초등학교', '강원특별자치도교육청'),
+    ];
+
+    const metas = schools.map((s) => guideMetadata(guideSchoolLabel(schools, s.school.schoolCode), s.school.schoolCode));
+
+    expect(new Set(metas.map((m) => m.title)).size).toBe(schools.length);
+    expect(new Set(metas.map((m) => m.description)).size).toBe(schools.length);
+  });
+
+  it('목록에 없는 학교 코드는 표시 이름을 만들지 않고 멈춘다', () => {
+    expect(() => guideSchoolLabel([school('1', '예시초등학교', '서울특별시교육청')], '9')).toThrow('9');
+  });
+
+  it('WebPage JSON-LD 는 넘겨 준 표시 이름으로 name·description 을 쓴다', () => {
+    const { school: s } = guideSchool('7010001', '중앙초등학교');
+
+    const page = guideWebPageJsonLd(base, s, '2027-05-01', '중앙초등학교(서울특별시교육청)') as Record<string, unknown>;
+
+    expect(page.name).toBe('중앙초등학교(서울특별시교육청) 재량휴업일과 방학 - 가족 연휴 계산기');
+    expect(page.description).toBe(guideMetadata('중앙초등학교(서울특별시교육청)', '7010001').description);
   });
 });
 
