@@ -67,7 +67,28 @@ superseded-by: null
 |---|---|---|---|---|
 | 1 | V1 충족 · `build:fixture` 종료 0, `seo_static.py` 결과 `RESULT tool=seo_static rc=0 errors=0 warnings=0`(task V 의 명령은 `--base-url` 이 없어 인자 오류로 끝나 `--base-url https://example.test` 를 붙였다). V2 충족 · sitemap `<loc>` 넷(`/`·`/about`·`/schools/7010001`·`/schools/7010004`), `/result`·`/report` 없음, robots `Disallow: /api/`·`/result`·`/report` 와 `Sitemap: https://example.test/sitemap.xml`, `out/llms.txt` 있음. V3 충족 · 같은 빌드에서 `test:e2e -- e2e/acceptance/r3/guidePage.spec.ts` TC-013·014 2 passed. V4 충족 · `index.html` 에 「가족 연휴 계산기」, `about.html` 에 「학교 공지로 날짜를 확인하세요」·`"@type":"FAQPage"`, `schools/7010001.html` 에 `06.data_date`·`06.school_notice`, 세 HTML 의 canonical·`og:url` 이 `https://example.test` 로 시작. 전체 래퍼 `GATE_VERIFY_RESULT=green checks=6 tests_run=281 skipped=0`. 빌드가 바꾼 `tsconfig.json`·`next-env.d.ts` 는 원래 판으로 되돌려 커밋에 넣지 않음 | skip: 시그니처가 바뀐 `guideDescription`·`guideMetadata` 의 호출처는 `seo.ts`·`page.tsx`·`seo.test.ts` 셋(단일 디렉토리 Grep), typecheck green | 구현 전에 새 시험 2개를 먼저 써서 돌림 → 2개 red(설명 문구 불일치, llms.txt 줄 없음), `GATE_PARTIAL_RESULT=red`. 구현 뒤 green | - 테스트: apps/holiday-planner-web/src/build/seo.test.ts ← V4·V2 보조 — 케이스 2개 추가 / 경계값 0·단위 변환 0·판정 순서 0·null 빈값 0·화면 동작 0<br>- 테스트 이름: `안내 페이지 설명은 일부 학년만 쉬는 날을 말하고 빌드 날을 자료 기준일로 적지 않는다`, `llms.txt 안내 페이지 설명은 일부 학년만 쉬는 날과 NEIS 자료 날짜를 함께 알린다`<br>- 케이스 판단: 메타 설명과 `WebPage` 설명이 같은 문장인지, 빌드 날이 설명에 없는지 한 시험에서 봄<br>주석 문체: 직역·의인화·자리 0건 |
 | 리뷰 반영 | V2·V3 충족 · 리뷰 지적(llms.txt 새 줄이 자료 날짜를 늘 적은 것처럼 말하지만 적재 시각을 모르는 학교는 「자료 날짜를 확인하지 못했어요」 를 보임)에 문구를 「...를 알면 함께 적었어요」 로 고침. 재빌드 뒤 `seo_static.py` errors=0, TC-013·014 2 passed, 전체 래퍼 `GATE_VERIFY_RESULT=green checks=6 tests_run=281 skipped=0`. 빌드 부산물 `tsconfig.json`·`next-env.d.ts` 와 작업 중 바뀐 `analysis_options.yaml`(`web/**` 줄)은 커밋에 넣지 않음 | skip: 문자열 상수만 바뀜 | 시험 기대값을 새 문구로 먼저 바꿔 옛 구현에서 red 를 본 것은 아님(문구 교체라 기대값과 구현을 같이 고침) | - 테스트: apps/holiday-planner-web/src/build/seo.test.ts ← V2 보조 — 기존 케이스 1개 기대값 수정 / 화면 동작 0<br>- 테스트 이름: `llms.txt 안내 페이지 설명은 일부 학년만 쉬는 날과 NEIS 자료 날짜를 함께 알린다`<br>주석 문체: 해당 없음 |
+| r2-1(S6 되돌림 2회차) | 7절 표와 같다 · 전체 래퍼 `GATE_VERIFY_RESULT=green checks=6 tests_run=281 skipped=0` | 7절 표와 같다 | 7절 표와 같다(건너뛰기 줄을 빼면 red) | - 테스트: apps/holiday-planner-web/src/build/guideData.test.ts ← S6 빌드 시간 초과 — 케이스 3개 추가<br>- 테스트 이름: `학교마다 학사일정이 실패하면 빠진 학교가 목록의 1% 를 넘는 순간 남은 학교에 요청을 보내지 않고 멈춘다`, `멈춘 오류 메시지에는 실패 종류만 있고 학교 이름과 코드가 없다`, `progressEvery 곳마다 받은 학교 수와 빠진 학교 수를 로그로 남긴다` |
+| r2-리뷰 반영 | 리뷰 권고(동시 요청 여러 개일 때 멈춤 경계를 고정한 시험 없음, 학사일정 단계 메시지 누출 단언 없음)에 시험만 보강. 구현 그대로 · 전체 래퍼 `GATE_VERIFY_RESULT=green checks=6 tests_run=281 skipped=0` | skip: 시험만 바뀜 | 구현은 이미 red 를 본 줄이라 다시 보지 않음 | - 테스트: apps/holiday-planner-web/src/build/guideData.test.ts ← S6 빌드 시간 초과 — 케이스 1개 추가, 기존 1개 단언 2개 추가<br>- 테스트 이름: `동시에 여러 곳을 받을 때도 1% 를 넘으면 진행 중이던 요청까지만 보내고 멈춘다` |
+
+## 7. S6 되돌림 2회차 판(-r2)
+
+### 판정 요약
+
+- 고친 것: 빌드가 운영 서버에서 안내 데이터를 받을 때 빠진 학교가 목록의 1% 를 넘는 순간 남은 학교에 요청을 보내지 않고 멈춘다. 멈출 때 실패 종류(단계·HTTP 상태 또는 오류 이름)와 건수를 오류 메시지에 적는다. 1000곳마다 진행 로그를 남긴다. 파일 2개(`src/build/guideData.ts`·`src/build/guideData.test.ts`).
+- 확인한 원인: 로컬에서 운영 서버를 상대로 `npm run build` 를 두 번 돌렸다. 고치기 전 빌드는 40분이 지나도 「Collecting page data」 에서 끝나지 않았고 디스크 cache 파일도 생기지 않았다(응답을 다 받지 못함). 고친 뒤 빌드는 곧바로 `빠진 학교 144곳이 목록 12060곳의 1% 를 넘어 450곳에서 멈췄습니다(학사일정 HTTP 502 144건)` 로 멈췄다. 학교 조회 실패는 0건이다. 운영 `/api/calendar` 가 초등학교 상당수에 502(서버가 NEIS 호출 실패를 바꾼 응답)를 돌려주고, 웹은 학교마다 재시도 대기(1+2+4초)를 쌓아 30분을 넘긴 것이다.
+- 지금 판정할 것: 서버 502 의 원인이다. 웹 쪽 수정은 30분 시간 초과를 몇 분 안의 분명한 실패로 바꿀 뿐이고 TC-101 은 서버가 고쳐져야 통과한다. 후보는 둘이다. (가) 이번 반복에서 서버 `fetchSchedule` 에 더한 `_textOf` 가 NEIS 행의 문자열이 아닌 칸(숫자 등)에 `UpstreamFailure` 를 던진다. 같은 NEIS 키로 부르는 학교 조회(`schoolInfo`)는 실패가 없고 학사일정 일부만 실패해 자료에 따라 갈리는 (가) 쪽이 유력하다. 다만 서비스가 달라 (나) 를 지우지는 못한다. (나) NEIS 학사일정 서비스 쪽 제한·오류. 운영 Cloud Run 로그나 NEIS 원 응답으로 가려야 하는데 이 세션에서는 운영 서버를 직접 부르는 명령이 막혀 확인하지 못했다.
+
+| 미결 사안 | 대기처 | 필요한 조치 |
+|---|---|---|
+| 운영 `/api/calendar` 502 원인 | 사람(서버 소유) | Cloud Run 로그로 실패 학교의 NEIS 응답을 보고 서버를 고친 뒤 재배포하고 S6 를 다시 돌린다 |
+
+### 자가검증 기록
+
+| batch | V 대조 | graphify | revert-to-red | 테스트 |
+|---|---|---|---|---|
+| r2-1 | V1 · `build:fixture` 성공(학교 두 곳 페이지 생성). V3 충족 · 같은 빌드에서 `test:e2e -- e2e/acceptance/r3/guidePage.spec.ts` TC-013·014 2 passed. V2·V4 · fixture 갈래 코드는 바뀌지 않음. 운영 빌드 · 고치기 전 40분 넘게 멈춤, 고친 뒤 `학사일정 HTTP 502 144건` 으로 곧바로 멈춤. 전체 래퍼 `GATE_VERIFY_RESULT=green checks=6 tests_run=281 skipped=0`. 빌드 부산물 `tsconfig.json`·`next-env.d.ts` 는 원래 판으로 되돌림 | skip: `createApiGuideDataSource` 시그니처는 선택 옵션 둘만 더했고 호출처는 `guideData.ts` 안 한 곳 | 건너뛰기 줄(`if (overLimit()) return null;`)을 Edit 로 잠시 빼고 돌림 → 「1% 를 넘는 순간 멈춘다」 시험 red(학교 조회 1000번, 기대 11번), `GATE_PARTIAL_RESULT=red`. 되돌린 뒤 green | - 테스트: apps/holiday-planner-web/src/build/guideData.test.ts ← S6 빌드 시간 초과 — 케이스 3개 추가 / 경계값 1(목록 1% 경계 11곳째) · 화면 동작 0<br>- 테스트 이름: `학교마다 학사일정이 실패하면 빠진 학교가 목록의 1% 를 넘는 순간 남은 학교에 요청을 보내지 않고 멈춘다`, `멈춘 오류 메시지에는 실패 종류만 있고 학교 이름과 코드가 없다`, `progressEvery 곳마다 받은 학교 수와 빠진 학교 수를 로그로 남긴다`<br>주석 문체: 직역·의인화·자리 0건 |
 
 ## N. Notes
 
 - `seo_static.py` 는 allowlist 밖이라는 task Notes 와 달리 이번 세션에서 돌았다.
+- -r2 판: 운영 서버를 직접 재는 `curl`·`node <스크립트>` 는 거부됐다. 원인은 `next build` 로그로만 확인했다.
