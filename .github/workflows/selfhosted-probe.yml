@@ -1,0 +1,10 @@
+name: selfhosted-probe
+on:
+  workflow_dispatch:
+  push:
+    branches: [ci/selfhosted-probe]
+jobs:
+  probe:
+    runs-on: self-hosted
+    steps:
+      - run: uname -a && sw_vers && which flutter node || true
