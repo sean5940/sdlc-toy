@@ -205,6 +205,81 @@ describe('createApiGuideDataSource', () => {
     expect((error as Error).message).not.toContain('70000');
   });
 
+  it('학교마다 학사일정이 실패하면 빠진 학교가 목록의 1% 를 넘는 순간 남은 학교에 요청을 보내지 않고 멈춘다', async () => {
+    const codes = codesOf(1000);
+    const { fetchImpl, calls } = fakeFetch(codes, { calendarBroken: codes });
+
+    const error = await createApiGuideDataSource({
+      origin: 'https://api.test.local',
+      fetchImpl,
+      concurrency: 1,
+      retryDelaysMs: retryNow,
+    })
+      .load(builtOn)
+      .catch((e: Error) => e);
+
+    // 목록 1000곳의 1% 는 10곳이라 11곳째 실패에서 멈춘다.
+    expect(calls.filter((p) => p === '/api/schools/lookup')).toHaveLength(11);
+    expect((error as Error).message).toContain('11곳');
+    expect((error as Error).message).toContain('학사일정 HTTP 500 11건');
+    expect((error as Error).message).not.toContain('비밀');
+    expect((error as Error).message).not.toContain('70000');
+  });
+
+  it('동시에 여러 곳을 받을 때도 1% 를 넘으면 진행 중이던 요청까지만 보내고 멈춘다', async () => {
+    const codes = codesOf(1000);
+    const { fetchImpl, calls } = fakeFetch(codes, { calendarBroken: codes });
+
+    await expect(
+      createApiGuideDataSource({
+        origin: 'https://api.test.local',
+        fetchImpl,
+        concurrency: 5,
+        retryDelaysMs: retryNow,
+      }).load(builtOn),
+    ).rejects.toThrow('1% 를 넘어');
+    // 11곳째 실패가 나올 때 이미 출발한 요청 최대 4곳까지만 더 간다.
+    expect(calls.filter((p) => p === '/api/schools/lookup').length).toBeLessThanOrEqual(11 + 4);
+  });
+
+  it('멈춘 오류 메시지에는 실패 종류만 있고 학교 이름과 코드가 없다', async () => {
+    const codes = codesOf(200);
+    const { fetchImpl } = fakeFetch(codes, {
+      lookupFailures: Object.fromEntries(codes.slice(0, 3).map((c) => [c, Infinity])),
+    });
+
+    const error = await createApiGuideDataSource({
+      origin: 'https://api.test.local',
+      fetchImpl,
+      concurrency: 1,
+      retryDelaysMs: retryNow,
+    })
+      .load(builtOn)
+      .catch((e: Error) => e);
+
+    expect((error as Error).message).toContain('학교 조회 Error 3건');
+    expect((error as Error).message).not.toContain('연결 실패');
+    expect((error as Error).message).not.toContain('70000');
+  });
+
+  it('progressEvery 곳마다 받은 학교 수와 빠진 학교 수를 로그로 남긴다', async () => {
+    const codes = codesOf(4);
+    const { fetchImpl } = fakeFetch(codes);
+    const lines: string[] = [];
+
+    await createApiGuideDataSource({
+      origin: 'https://api.test.local',
+      fetchImpl,
+      retryDelaysMs: retryNow,
+      progressEvery: 2,
+      log: (line) => lines.push(line),
+    }).load(builtOn);
+
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatch(/^안내 데이터 2\/4곳 받음\(\d+초, 빠진 학교 0곳\)$/);
+    expect(lines[1]).toContain('4/4곳');
+  });
+
   it('학교 목록 요청이 재시도 뒤에도 실패하면 던진다', async () => {
     const { fetchImpl } = fakeFetch(['7000001'], { sitemapBroken: true });
 
