@@ -13,10 +13,12 @@ on:
 permissions:
   contents: read
 
+# runs-on 은 저장소 변수 CI_RUNNER 를 먼저 본다. 지금은 self-hosted(맥 자체 러너)이고 변수를 지우면 ubuntu-latest 로 돌아간다.
+# 자체 러너에서는 의존성 캐시를 끈다. 캐시 경로가 사용자 실제 ~/.npm·~/.pub-cache 라 수 GB 를 묶어 올리게 된다.
 jobs:
   web_typecheck:
     name: CIC-0006 web typecheck
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: read
     steps:
@@ -24,14 +26,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
           cache-dependency-path: apps/holiday-planner-web/package-lock.json
       - run: npm --prefix apps/holiday-planner-web ci
       - run: npm --prefix apps/holiday-planner-web run typecheck
 
   web_lint:
     name: CIC-0007 web lint
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: read
     steps:
@@ -39,14 +41,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
           cache-dependency-path: apps/holiday-planner-web/package-lock.json
       - run: npm --prefix apps/holiday-planner-web ci
       - run: npm --prefix apps/holiday-planner-web run lint
 
   web_test:
     name: CIC-0008 web test
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: read
     steps:
@@ -54,14 +56,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
           cache-dependency-path: apps/holiday-planner-web/package-lock.json
       - run: npm --prefix apps/holiday-planner-web ci
       - run: npm --prefix apps/holiday-planner-web run test -- --exclude '**/acceptance/**'
 
   web_acceptance:
     name: CIC-0009 web acceptance
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: read
     steps:
@@ -69,7 +71,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
           cache-dependency-path: apps/holiday-planner-web/package-lock.json
       - run: npm --prefix apps/holiday-planner-web ci
       - run: npm --prefix apps/holiday-planner-web run test -- test/acceptance --reporter=default --reporter=json --outputFile.json=test-results/ultra-acceptance-report.json
@@ -83,7 +85,7 @@ jobs:
 
   web_e2e_acceptance:
     name: CIC-0010 web e2e acceptance
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: read
     env:
@@ -94,7 +96,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
           cache-dependency-path: apps/holiday-planner-web/package-lock.json
       - run: npm --prefix apps/holiday-planner-web ci
       - run: npm --prefix apps/holiday-planner-web exec -- playwright install --with-deps chromium

@@ -6,6 +6,7 @@ import 'package:googleapis/firestore/v1.dart';
 import 'package:googleapis_auth/auth_io.dart';
 import 'package:http/http.dart' as http;
 import 'package:sdlc_toy/holiday_planner/server/api_handler.dart';
+import 'package:sdlc_toy/holiday_planner/server/holiday_cache.dart';
 import 'package:sdlc_toy/holiday_planner/server/preregistration_store.dart';
 import 'package:sdlc_toy/holiday_planner/server/report_store.dart';
 import 'package:sdlc_toy/holiday_planner/server/server_config.dart';
@@ -31,9 +32,16 @@ Future<void> main() async {
   final firestore = FirestoreApi(authClient);
   final handler = createApiHandler(
     neis: HttpNeisSource(client: sourceClient, apiKey: config.neisApiKey),
-    holidays: HttpKasiHolidaySource(
-      client: sourceClient,
-      serviceKey: config.kasiServiceKey,
+    // 새 인스턴스가 KASI 응답을 못 받아도 다른 인스턴스가 받아 둔 해로 답하게 Firestore 를 앞에 둔다.
+    holidays: SharedHolidaySource(
+      upstream: HttpKasiHolidaySource(
+        client: sourceClient,
+        serviceKey: config.kasiServiceKey,
+      ),
+      store: FirestoreHolidayYearStore(
+        firestore: firestore,
+        projectId: config.projectId,
+      ),
     ),
     preregistrations: FirestorePreregistrationStore(
       firestore: firestore,
