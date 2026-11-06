@@ -13,10 +13,11 @@ on:
 permissions:
   contents: read
 
+# runs-on 은 저장소 변수 CI_RUNNER 를 먼저 본다. 지금은 self-hosted(맥 자체 러너)이고 변수를 지우면 ubuntu-latest 로 돌아간다.
 jobs:
   web_typecheck:
     name: CIC-0006 web typecheck
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: read
     steps:
@@ -31,7 +32,7 @@ jobs:
 
   web_lint:
     name: CIC-0007 web lint
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: read
     steps:
@@ -46,7 +47,7 @@ jobs:
 
   web_test:
     name: CIC-0008 web test
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: read
     steps:
@@ -61,7 +62,7 @@ jobs:
 
   web_acceptance:
     name: CIC-0009 web acceptance
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: read
     steps:
@@ -83,7 +84,7 @@ jobs:
 
   web_e2e_acceptance:
     name: CIC-0010 web e2e acceptance
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: read
     env:

@@ -11,10 +11,11 @@ on:
 permissions:
   contents: read
 
+# runs-on 은 저장소 변수 CI_RUNNER 를 먼저 본다. 지금은 self-hosted(맥 자체 러너)이고 변수를 지우면 ubuntu-latest 로 돌아간다.
 jobs:
   analyze:
     name: CIC-0001 analyze
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -28,7 +29,7 @@ jobs:
 
   test:
     name: CIC-0002 test
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -49,7 +50,7 @@ jobs:
 
   acceptance_toy_venture_go:
     name: CIC-0005 acceptance toy-venture-go
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
