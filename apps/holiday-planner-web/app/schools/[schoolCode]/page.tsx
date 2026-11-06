@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { siteUrl } from '../../../src/build/apiOrigin';
 import { guideLines, loadGuideData } from '../../../src/build/guideData';
-import { guideMetadata, guideWebPageJsonLd } from '../../../src/build/seo';
+import { guideMetadata, guideSchoolLabel, guideWebPageJsonLd } from '../../../src/build/seo';
 import { JsonLd } from '../../../src/ui/JsonLd';
 import { SchoolGuideView } from '../../../src/ui/SchoolGuideView';
 
@@ -22,19 +22,19 @@ async function findEntry(params: PageProps['params']) {
   const data = await loadGuideData();
   const entry = data.schools.find((s) => s.school.schoolCode === schoolCode);
   if (!entry) notFound();
-  return { entry, builtOn: data.builtOn };
+  return { entry, builtOn: data.builtOn, label: guideSchoolLabel(data.schools, schoolCode) };
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { entry } = await findEntry(params);
-  return guideMetadata(entry.school.name, entry.school.schoolCode);
+  const { entry, label } = await findEntry(params);
+  return guideMetadata(label, entry.school.schoolCode);
 }
 
 export default async function SchoolGuidePage({ params }: PageProps) {
-  const { entry, builtOn } = await findEntry(params);
+  const { entry, builtOn, label } = await findEntry(params);
   return (
     <>
-      <JsonLd data={guideWebPageJsonLd(siteUrl(), entry.school, builtOn)} />
+      <JsonLd data={guideWebPageJsonLd(siteUrl(), entry.school, builtOn, label)} />
       <SchoolGuideView school={entry.school} lines={guideLines(entry, builtOn)} />
     </>
   );

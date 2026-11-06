@@ -1,7 +1,7 @@
 import type { Metadata, MetadataRoute } from 'next';
 import type { IsoDate } from '../core/calendarDate';
 import type { School } from '../core/school';
-import type { GuideData } from './guideData';
+import type { GuideData, GuideSchool } from './guideData';
 
 export const serviceName = '가족 연휴 계산기';
 export const homeDescription =
@@ -37,6 +37,44 @@ export function pageMetadata(input: { title: string; description: string; path: 
 // 빌드 날은 WebPage dateModified 에만 둔다(ADR-0007 2절 부연 15).
 export function guideDescription(schoolName: string): string {
   return `${schoolName}의 다가오는 재량휴업일·방학과 함께 쉬려면 필요한 연차 일수를 정리했어요. 일부 학년만 쉬는 날은 따로 모았어요.`;
+}
+
+// 이름이 같은 학교가 여럿이면 안내 페이지 제목·설명이 같아져 검색 엔진이 중복 페이지로 본다.
+// 운영 빌드에서 1023쪽이 겹쳐 S6 SEO 검사가 막혔다(2026-11-06). 겹치는 이름에만 교육청 이름을 붙이고
+// 같은 교육청 안에서도 겹치면 학교 코드까지 붙인다. 이름이 하나뿐인 학교는 그대로 둔다.
+// 학교마다 generateMetadata 가 불리므로 같은 목록(loadGuideData 캐시)에 대해 한 번만 계산한다.
+const labelCache = new WeakMap<readonly GuideSchool[], Map<string, string>>();
+
+function schoolLabels(entries: readonly GuideSchool[]): Map<string, string> {
+  const cached = labelCache.get(entries);
+  if (cached) return cached;
+  const byName = new Map<string, School[]>();
+  for (const { school: s } of entries) {
+    const group = byName.get(s.name);
+    if (group) group.push(s);
+    else byName.set(s.name, [s]);
+  }
+  const labels = new Map<string, string>();
+  for (const [name, group] of byName) {
+    if (group.length === 1) {
+      labels.set(group[0].schoolCode, name);
+      continue;
+    }
+    const perOffice = new Map<string, number>();
+    for (const s of group) perOffice.set(s.officeName, (perOffice.get(s.officeName) ?? 0) + 1);
+    for (const s of group) {
+      const suffix = perOffice.get(s.officeName) === 1 ? s.officeName : `${s.officeName} ${s.schoolCode}`;
+      labels.set(s.schoolCode, `${name}(${suffix})`);
+    }
+  }
+  labelCache.set(entries, labels);
+  return labels;
+}
+
+export function guideSchoolLabel(entries: readonly GuideSchool[], schoolCode: string): string {
+  const label = schoolLabels(entries).get(schoolCode);
+  if (label === undefined) throw new Error(`안내 학교 목록에 없는 학교 코드입니다: ${schoolCode}`);
+  return label;
 }
 
 export function guideMetadata(schoolName: string, schoolCode: string): Metadata {
@@ -97,13 +135,18 @@ export function aboutPageJsonLd(base: URL): object {
   };
 }
 
-export function guideWebPageJsonLd(base: URL, school: School, builtOn: IsoDate): object {
+export function guideWebPageJsonLd(
+  base: URL,
+  school: School,
+  builtOn: IsoDate,
+  label: string = school.name,
+): object {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebPage',
-    name: `${school.name} 재량휴업일과 방학 - ${serviceName}`,
+    name: `${label} 재량휴업일과 방학 - ${serviceName}`,
     url: absoluteUrl(base, `/schools/${school.schoolCode}`),
-    description: guideDescription(school.name),
+    description: guideDescription(label),
     inLanguage: 'ko',
     dateModified: builtOn,
   };

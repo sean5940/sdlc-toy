@@ -4,6 +4,7 @@ import {
   aboutFaqJsonLd,
   aboutPageJsonLd,
   guideMetadata,
+  guideSchoolLabel,
   guideWebPageJsonLd,
   llmsText,
   pageMetadata,
@@ -90,6 +91,53 @@ describe('메타데이터', () => {
     );
     expect(page.description).toBe(meta.description);
     expect(meta.description).not.toContain('2027-05-01');
+  });
+});
+
+describe('안내 페이지 학교 표시 이름', () => {
+  function school(schoolCode: string, name: string, officeName: string): GuideSchool {
+    const entry = guideSchool(schoolCode, name);
+    return { ...entry, school: { ...entry.school, officeName } };
+  }
+
+  it('이름이 하나뿐인 학교는 이름만 쓴다', () => {
+    const schools = [school('1', '예시초등학교', '서울특별시교육청'), school('2', '중앙초등학교', '서울특별시교육청')];
+
+    expect(guideSchoolLabel(schools, '1')).toBe('예시초등학교');
+  });
+
+  it('교육청이 다른 같은 이름 학교는 교육청 이름을 붙여 제목과 설명이 서로 다르다', () => {
+    const schools = [school('1', '중앙초등학교', '서울특별시교육청'), school('2', '중앙초등학교', '부산광역시교육청')];
+
+    const labels = ['1', '2'].map((code) => guideSchoolLabel(schools, code));
+    const metas = ['1', '2'].map((code, i) => guideMetadata(labels[i], code));
+
+    expect(labels).toEqual(['중앙초등학교(서울특별시교육청)', '중앙초등학교(부산광역시교육청)']);
+    expect(metas[0].title).not.toBe(metas[1].title);
+    expect(metas[0].description).not.toBe(metas[1].description);
+  });
+
+  it('같은 교육청 안에서도 이름이 겹치면 학교 코드까지 붙인다', () => {
+    const schools = [
+      school('1', '중앙초등학교', '경기도교육청'),
+      school('2', '중앙초등학교', '경기도교육청'),
+      school('3', '중앙초등학교', '강원특별자치도교육청'),
+    ];
+
+    expect(['1', '2', '3'].map((code) => guideSchoolLabel(schools, code))).toEqual([
+      '중앙초등학교(경기도교육청 1)',
+      '중앙초등학교(경기도교육청 2)',
+      '중앙초등학교(강원특별자치도교육청)',
+    ]);
+  });
+
+  it('WebPage JSON-LD 는 넘겨 준 표시 이름으로 name·description 을 쓴다', () => {
+    const { school: s } = guideSchool('7010001', '중앙초등학교');
+
+    const page = guideWebPageJsonLd(base, s, '2027-05-01', '중앙초등학교(서울특별시교육청)') as Record<string, unknown>;
+
+    expect(page.name).toBe('중앙초등학교(서울특별시교육청) 재량휴업일과 방학 - 가족 연휴 계산기');
+    expect(page.description).toBe(guideMetadata('중앙초등학교(서울특별시교육청)', '7010001').description);
   });
 });
 
