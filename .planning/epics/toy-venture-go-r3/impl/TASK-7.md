@@ -94,7 +94,7 @@ superseded-by: null
 ### 판정 요약
 
 - 고친 것: 운영 빌드의 학교별 안내 페이지 1023쪽이 앞선 페이지와 같은 `<title>`·`meta description` 을 썼다. 두 문장이 학교 이름만으로 만들어져 교육청이 다른 같은 이름 학교(「중앙초등학교」 등)끼리 겹친 것이다. 이름이 겹치는 학교에만 교육청 이름을 괄호로 붙이고(`중앙초등학교(서울특별시교육청)`), 같은 교육청 안에서도 겹치면 학교 코드까지 붙인다. 이름이 하나뿐인 학교의 제목·설명은 그대로다. 같은 표시 이름을 `WebPage` JSON-LD 의 `name`·`description` 에도 쓴다. 본문 머리글(`06.page_title`)은 학교 이름 그대로 둔다.
-- 생산 주체는 그대로다(`page.tsx` 의 `generateMetadata`, `seo.ts`). `seo.ts` 에 `guideSchoolLabel` 을 더하고 `guideWebPageJsonLd` 에 선택 인자 하나를 더했다.
+- 생산 주체는 그대로다(`page.tsx` 의 `generateMetadata`, `seo.ts`). `seo.ts` 에 `guideSchoolLabel` 을 더하고 `guideWebPageJsonLd` 에 필수 인자 `label` 을 더했다.
 - 지금 판정할 것: 겹치는 학교의 제목 꼴(`이름(교육청 이름)`)이다. ADR-0007 7절은 제목 문구를 정하지 않아 가장 짧게 구별되는 꼴을 골랐다.
 - 남은 위험: fixture 에는 이름이 겹치는 학교가 없어 `seo_static.py` 로는 이번 결함을 재현하지 못했다. 운영 자료로 빌드하는 명령은 이 세션에서 막혀 있어 겹침 해소는 단위 시험과 S6 재실행으로 확인한다.
 
@@ -107,6 +107,7 @@ superseded-by: null
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
 | r3-1 | V1 충족 · `build:fixture` 성공, `seo_static.py --base-url https://example.test` 결과 `rc=0 errors=0 warnings=0`. V2 충족 · sitemap `<loc>` 넷(`/`·`/about`·`/schools/7010001`·`/schools/7010004`), robots `Disallow: /api/`·`/result`·`/report` 와 `Sitemap: https://example.test/sitemap.xml`, `out/llms.txt` 있음. V3 충족 · 같은 빌드에서 TC-013·014 2 passed. V4 충족 · `index.html` 「가족 연휴 계산기」, `about.html` 「학교 공지로 날짜를 확인하세요」·`"@type":"FAQPage"`, `schools/7010001.html` 에 `06.data_date`·`06.school_notice`, canonical·`og:url` 이 `https://example.test` 로 시작. `7010001` 제목은 `예시초등학교 재량휴업일과 방학 - 가족 연휴 계산기` 로 그대로. 빌드 부산물 `tsconfig.json`·`next-env.d.ts` 는 원래 판으로 되돌림 | skip: `guideWebPageJsonLd` 는 선택 인자만 더했고 호출처는 `page.tsx`·`seo.test.ts` 둘(단일 디렉토리 Grep) | 구현 전에 새 시험 4개를 먼저 써서 돌림 → 4개 red(`guideSchoolLabel` 없음, JSON-LD name 에 교육청 없음), `GATE_PARTIAL_RESULT=red`. 구현 뒤 green | - 테스트: apps/holiday-planner-web/src/build/seo.test.ts ← S6 SEO 중복 제목·설명 — 케이스 4개 추가 / 경계값 1(같은 교육청 안 겹침) · 화면 동작 0<br>- 테스트 이름: `이름이 하나뿐인 학교는 이름만 쓴다`, `교육청이 다른 같은 이름 학교는 교육청 이름을 붙여 제목과 설명이 서로 다르다`, `같은 교육청 안에서도 이름이 겹치면 학교 코드까지 붙인다`, `WebPage JSON-LD 는 넘겨 준 표시 이름으로 name·description 을 쓴다`<br>주석 문체: 직역·의인화·자리 0건 |
+| r3-리뷰 반영 | 리뷰 권고 둘을 반영. (1) `guideWebPageJsonLd` 의 `label` 을 필수 인자로 바꿔 호출부가 표시 이름을 빼먹으면 컴파일 오류가 나게 함. `guideMetadata` 첫 인자 이름도 `label` 로 바꿈. (2) 이름이 섞인 목록에서 제목·설명이 모두 다른지 보는 성질 시험과 없는 학교 코드 시험을 더함. 전체 래퍼 `GATE_VERIFY_RESULT=green checks=6 tests_run=290 skipped=0`, seo 시험 부분 실행 `GATE_PARTIAL_RESULT=green`. 게이트가 남긴 `analysis_options.yaml`(`web/**` 줄)은 커밋에 넣지 않음 | skip: 호출처는 `page.tsx`·`seo.test.ts` 둘(단일 디렉토리 Grep), typecheck 로 확인 | 새 시험은 이미 고친 구현 위에 더한 회귀 방지라 red 를 따로 보지 않음 | - 테스트: apps/holiday-planner-web/src/build/seo.test.ts ← S6 SEO 중복 제목·설명 — 케이스 2개 추가, 기존 3개 호출 인자 수정 / 경계값 1(없는 코드)<br>- 테스트 이름: `이름이 섞인 목록에서 모든 학교의 제목과 설명이 서로 다르다`, `목록에 없는 학교 코드는 표시 이름을 만들지 않고 멈춘다` |
 
 ## N. Notes
 

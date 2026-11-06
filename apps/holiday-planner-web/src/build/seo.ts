@@ -77,10 +77,10 @@ export function guideSchoolLabel(entries: readonly GuideSchool[], schoolCode: st
   return label;
 }
 
-export function guideMetadata(schoolName: string, schoolCode: string): Metadata {
+export function guideMetadata(label: string, schoolCode: string): Metadata {
   return pageMetadata({
-    title: `${schoolName} 재량휴업일과 방학 - ${serviceName}`,
-    description: guideDescription(schoolName),
+    title: `${label} 재량휴업일과 방학 - ${serviceName}`,
+    description: guideDescription(label),
     path: `/schools/${schoolCode}`,
   });
 }
@@ -139,7 +139,7 @@ export function guideWebPageJsonLd(
   base: URL,
   school: School,
   builtOn: IsoDate,
-  label: string = school.name,
+  label: string,
 ): object {
   return {
     '@context': 'https://schema.org',
