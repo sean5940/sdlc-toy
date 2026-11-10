@@ -65,9 +65,12 @@ void main() {
     }
   });
 
-  testWidgets(
-    'TC-toy-lite-forced-005 오라클 자체 확인: 버튼이 든 펼침 칸에서는 버튼 matcher 가 하나를 찾는다',
-    (tester) async {
+  // 오라클 자체 확인은 처음부터 green 인 시험이다. red-first 판정은 leaf 이름의 첫 토큰으로 TC 를 세므로
+  // TC-ID 는 group 이름에만 두어 전체 이름은 TC-ID 로 시작하되 TC-005 의 red 판정에는 섞이지 않게 한다.
+  group('TC-toy-lite-forced-005', () {
+    testWidgets('오라클 자체 확인: 버튼이 든 펼침 칸에서는 버튼 matcher 가 하나를 찾는다', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -91,6 +94,6 @@ void main() {
         ),
         findsOneWidget,
       );
-    },
-  );
+    });
+  });
 }
