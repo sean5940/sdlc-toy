@@ -26,7 +26,7 @@ superseded-by: null
 
 | 미결 사안 | 대기처 | 필요한 조치 |
 |---|---|---|
-| 공휴일 목록을 한국천문연구원 특일 정보 원문과 대조 | 리뷰어 | `holidays.dart` 의 날짜 41개를 월력요항과 견준다(특히 2026-06-03 선거일·제헌절 제외) |
+| 공휴일 목록을 한국천문연구원 특일 정보 원문과 대조 | 리뷰어 | `holidays.dart` 의 날짜 40개(2026년 20개·2027년 20개)를 월력요항과 견준다(특히 2026-06-03 선거일·제헌절 제외) |
 
 ## 1. 가정·전제
 
@@ -74,7 +74,7 @@ superseded-by: null
 
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
-| 1 | V1·V2·V3 충족 · unit closure_dates_test.dart 11개 green. V4 충족 · gate_verify.sh GATE_VERIFY_RESULT=green(tests_run=12, skipped=0, analyze ok). V5 충족 · `flutter test --tags acceptance --file-reporter json:.dart_tool/ultra-acceptance-toy-lite-forced-report.json test/acceptance/toy_lite_forced` 에서 「TC-toy-lite-forced-002 독산도서관의 2026년 11월 휴관일은 2일과 16일이다」(testID 21) success. 화면 단언(TC-002 두 개·TC-003)은 TASK-2 몫이라 red. 인수 시험 파일은 바꾸지 않아 TC 별 테스트 수(TC-002 셋·TC-003 하나)가 그대로다 | skip: 시그니처 변경 없음, 본문만 채움 | 돌림: 첫째 계산에 「1일이 일요일인 달은 한 주 미룸」 변이를 Edit 로 넣자 V1 시험 셋(독산·가산·시흥)이 red(예: 시흥 Expected {6, 20} Actual {13, 27}). 되돌린 뒤 트리 해시가 처음 green 과 같다(52b72bd) | 테스트: test/closure_calendar/closure_dates_test.dart ← V1·V2·V3 — 케이스 11개 / 경계값 8·단위 변환 0·판정 순서 2·null 빈값 1·화면 동작 0<br>테스트 이름: 제목 11개 대조, 걸린 것 없음<br>케이스 판단: 시나리오 11개 = 케이스 11개, 모두 V·결함 종류 대응<br>주석 문체: 직역·의인화·자리 0건 |
+| 1 | V1·V2·V3 충족 · unit closure_dates_test.dart 13개 green(리뷰 권고로 말일이 일요일인 달·1..12 밖 달 두 건을 더함). V4 충족 · gate_verify.sh GATE_VERIFY_RESULT=green(tests_run=14, skipped=0, analyze ok). V5 충족 · `flutter test --tags acceptance --file-reporter json:.dart_tool/ultra-acceptance-toy-lite-forced-report.json test/acceptance/toy_lite_forced` 에서 「TC-toy-lite-forced-002 독산도서관의 2026년 11월 휴관일은 2일과 16일이다」(testID 21) success. 화면 단언(TC-002 두 개·TC-003)은 TASK-2 몫이라 red. 인수 시험 파일은 바꾸지 않아 TC 별 테스트 수(TC-002 셋·TC-003 하나)가 그대로다 | skip: 시그니처 변경 없음, 본문만 채움 | 돌림: 첫째 계산에 「1일이 일요일인 달은 한 주 미룸」 변이를 Edit 로 넣자 V1 시험 셋(독산·가산·시흥)이 red(예: 시흥 Expected {6, 20} Actual {13, 27}). 되돌린 뒤 트리 해시가 처음 green 과 같다(52b72bd) | 테스트: test/closure_calendar/closure_dates_test.dart ← V1·V2·V3 — 케이스 13개 / 경계값 10·단위 변환 0·판정 순서 2·null 빈값 1·화면 동작 0<br>테스트 이름: 제목 13개 대조, 걸린 것 없음<br>케이스 판단: 시나리오 13개 = 케이스 13개, 모두 V·결함 종류 대응<br>주석 문체: 직역·의인화·자리 0건 |
 
 ## N. Notes
 

@@ -61,6 +61,17 @@ void main() {
       expect(closureDaysInMonth(doksan, 2028, 1), {3, 17});
     });
 
+    test('말일이 일요일인 2026년 5월 금나래는 31일을 마지막 일요일로 돌려준다', () {
+      expect(closureDaysInMonth(geumnarae, 2026, 5, holidays: <String>{}), {
+        31,
+      });
+    });
+
+    test('1..12 밖의 달을 주면 예외 없이 빈 집합을 돌려준다', () {
+      expect(closureDaysInMonth(doksan, 2026, 13), isEmpty);
+      expect(closureDaysInMonth(doksan, 2026, 0), isEmpty);
+    });
+
     test('closesOnHolidays 가 false 면 공휴일을 넣지 않는다', () {
       const noHolidayDoksan = Library(
         id: 'doksan',
