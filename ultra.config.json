@@ -1,12 +1,26 @@
 {
-  "_note": "sdlc-toy 장난감 저장소의 ultra 설정이다. ai-config scripts/ultra/ultra.config.example.json 을 복사해 2026-10-08 사용자 결정대로 바꿨다. gates 는 flutter analyze 와 flutter test 둘이다(flutter create 최소 앱에 custom_lint 가 없어 템플릿의 dart run custom_lint 를 뺐다). effort 는 high 다. 2026-10-08 사용자 결정으로 테스트 게이트에 --exclude-tags acceptance 를 붙였다(SDLC 에픽의 인수 테스트는 진입 웨이브 동안 red 가 정상이라 게이트와 CI 필수 체크에서 뺀다. ADR-0009 2.2·2.3). 나머지 값과 각 키의 뜻은 템플릿의 _note 를 따른다.",
+  "_note": "sdlc-toy 장난감 저장소의 ultra 설정이다. ai-config scripts/ultra/ultra.config.example.json 을 복사해 2026-10-08 사용자 결정대로 바꿨다. gates 는 flutter analyze 와 flutter test 둘이다(flutter create 최소 앱에 custom_lint 가 없어 템플릿의 dart run custom_lint 를 뺐다). effort 는 high 다. 2026-10-08 사용자 결정으로 테스트 게이트에 --exclude-tags acceptance 를 붙였다(SDLC 에픽의 인수 테스트는 진입 웨이브 동안 red 가 정상이라 게이트와 CI 필수 체크에서 뺀다. ADR-0009 2.2·2.3). 나머지 값과 각 키의 뜻은 템플릿의 _note 를 따른다. 2026-10-31 toy-venture-go-r2 TASK-0c 로 휴일 플래너 웹 앱의 설치 준비 단계와 필수 체크 셋(CIC-0006·0007·0008)을 gates 뒤에 글자 그대로 더하고 그 앱을 다룰 npm 명령을 allowlist 에 더했다(ADR-0005 7절·N절).",
   "format": [
     "dart format {files:*.dart,!*.g.dart,!*.freezed.dart}"
   ],
   "test_report": ".dart_tool/ultra-test-report.json",
+  "tc_runners": [
+    {"kind": "flutter"},
+    {"kind": "vitest", "cwd": "apps/holiday-planner-web"},
+    {"kind": "playwright", "cwd": "apps/holiday-planner-web",
+     "prepare": "HOLIDAY_PLANNER_FIXTURE=e2e/acceptance/fixtures/guide-data.json HOLIDAY_PLANNER_TODAY=2027-05-01 GA4_MEASUREMENT_ID=G-TESTONLY00 npm run build"}
+  ],
+  "partial_gate": [
+    "flutter test {files:*.dart}",
+    "test -d apps/holiday-planner-web/node_modules || npm --prefix apps/holiday-planner-web ci >/dev/null && npm --prefix apps/holiday-planner-web run test -- {absfiles:apps/holiday-planner-web/*.test.ts,apps/holiday-planner-web/*.test.tsx}"
+  ],
   "gates": [
     "flutter analyze",
-    "flutter test --exclude-tags acceptance --file-reporter json:.dart_tool/ultra-test-report.json"
+    "flutter test --exclude-tags acceptance --file-reporter json:.dart_tool/ultra-test-report.json",
+    "npm --prefix apps/holiday-planner-web ci",
+    "npm --prefix apps/holiday-planner-web run typecheck",
+    "npm --prefix apps/holiday-planner-web run lint",
+    "test -d apps/holiday-planner-web/node_modules || npm --prefix apps/holiday-planner-web ci >/dev/null && npm --prefix apps/holiday-planner-web run test -- --exclude '**/acceptance/**'"
   ],
   "allowlist": [
     "Read", "Edit", "Write", "MultiEdit", "Grep", "Glob",
@@ -19,6 +33,9 @@
     "Bash(gh pr create:*)", "Bash(gh pr list:*)", "Bash(gh pr edit:*)",
     "Bash(flutter analyze:*)", "Bash(flutter test:*)", "Bash(flutter pub:*)",
     "Bash(dart format:*)", "Bash(dart fix:*)", "Bash(dart run build_runner:*)", "Bash(dart analyze:*)",
+    "Bash(npm --prefix apps/holiday-planner-web ci:*)",
+    "Bash(npm --prefix apps/holiday-planner-web run:*)",
+    "Bash(npm --prefix apps/holiday-planner-web exec:*)",
     "Bash(python3 ~/.ai-config/scripts/task_claim.py ready:*)",
     "Bash(python3 ~/.ai-config/scripts/task_claim.py claim:*)",
     "Bash(bash ~/.ai-config/scripts/ultra/gate_verify.sh:*)",
