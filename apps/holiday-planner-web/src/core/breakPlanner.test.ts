@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+import { breakHints, planBreak } from './breakPlanner';
+
+// AC-006 자료: 2027-05-01(토) 기준, 05-03·05-04 휴업, 05-05 공휴일
+const cal006 = {
+  scheduleEnd: '2027-05-09',
+  holidays: ['2027-05-05'],
+  schoolClosures: ['2027-05-03', '2027-05-04'],
+};
+const today = '2027-05-01';
+
+describe('planBreak', () => {
+  it('연차 2일이면 토요일부터 어린이날까지 5일 연휴를 고른다', () => {
+    expect(planBreak({ today, ...cal006, leaveDays: 2 })).toEqual({
+      start: '2027-05-01',
+      end: '2027-05-05',
+      days: 5,
+      leaveDates: ['2027-05-03', '2027-05-04'],
+    });
+  });
+
+  it('연차 0일이면 연차 없이 쉬는 주말 이틀만 고른다', () => {
+    expect(planBreak({ today, ...cal006, leaveDays: 0 })).toEqual({
+      start: '2027-05-01',
+      end: '2027-05-02',
+      days: 2,
+      leaveDates: [],
+    });
+  });
+
+  it('연차 5일이어도 연휴 뒤 수업일은 포함하지 않는다', () => {
+    expect(planBreak({ today, ...cal006, leaveDays: 5 })).toEqual({
+      start: '2027-05-01',
+      end: '2027-05-05',
+      days: 5,
+      leaveDates: ['2027-05-03', '2027-05-04'],
+    });
+  });
+
+  it('일정 끝이 연휴 중간이면 그 날까지 잘라 4일을 고른다', () => {
+    expect(planBreak({ today, ...cal006, scheduleEnd: '2027-05-04', leaveDays: 2 })).toEqual({
+      start: '2027-05-01',
+      end: '2027-05-04',
+      days: 4,
+      leaveDates: ['2027-05-03', '2027-05-04'],
+    });
+  });
+
+  it('일정 끝이 오늘보다 앞서면 null 을 돌려준다', () => {
+    expect(planBreak({ today, ...cal006, scheduleEnd: '2027-04-30', leaveDays: 2 })).toBeNull();
+  });
+
+  it('일정 끝이 null 이면 null 을 돌려준다', () => {
+    expect(planBreak({ today, ...cal006, scheduleEnd: null, leaveDays: 2 })).toBeNull();
+  });
+
+  it('기간 안에 아이가 쉬는 날이 없으면 null 을 돌려준다', () => {
+    // 2027-05-03(월)~05-07(금) 평일만 있는 기간
+    expect(
+      planBreak({
+        today: '2027-05-03',
+        scheduleEnd: '2027-05-07',
+        holidays: [],
+        schoolClosures: [],
+        leaveDays: 3,
+      }),
+    ).toBeNull();
+  });
+
+  it('연차 1일이면 연휴 전체가 아니라 한도 안에서 가장 긴 앞부분 3일을 고른다', () => {
+    expect(planBreak({ today, ...cal006, leaveDays: 1 })).toEqual({
+      start: '2027-05-01',
+      end: '2027-05-03',
+      days: 3,
+      leaveDates: ['2027-05-03'],
+    });
+  });
+
+  it('연차가 음수이면 null 을 돌려준다', () => {
+    expect(planBreak({ today, ...cal006, leaveDays: -1 })).toBeNull();
+  });
+
+  it('연차가 소수이면 내림해서 계산한다', () => {
+    expect(planBreak({ today, ...cal006, leaveDays: 2.9 })?.days).toBe(5);
+    expect(planBreak({ today, ...cal006, leaveDays: 1.9 })?.days).toBe(3);
+  });
+
+  it('오늘 형식이 틀리면 던지지 않고 null 을 돌려준다', () => {
+    expect(planBreak({ today: '2027-5-1', ...cal006, leaveDays: 2 })).toBeNull();
+  });
+
+  it('연차 1일로 만들 수 있는 가장 긴 연휴가 둘이면 시작이 이른 쪽을 고른다', () => {
+    // 05-01~05-03 (토일월 휴업) 과 05-08~05-10 (토일월 휴업) 은 연차 1일에 3일씩이다
+    expect(
+      planBreak({
+        today,
+        scheduleEnd: '2027-05-10',
+        holidays: [],
+        schoolClosures: ['2027-05-03', '2027-05-10'],
+        leaveDays: 1,
+      }),
+    ).toEqual({ start: '2027-05-01', end: '2027-05-03', days: 3, leaveDates: ['2027-05-03'] });
+  });
+});
+
+describe('breakHints', () => {
+  it('아이가 3일 이상 쉬는 구간만 연차 필요일 수와 함께 돌려주고 2일 구간은 뺀다', () => {
+    expect(breakHints({ today, ...cal006 })).toEqual([
+      { start: '2027-05-01', end: '2027-05-05', days: 5, leaveNeeded: 2 },
+    ]);
+  });
+
+  it('최소 일수를 2로 낮추면 2일 구간이 시작일 순으로 들어온다', () => {
+    expect(breakHints({ today, ...cal006, minDays: 2 })).toEqual([
+      { start: '2027-05-01', end: '2027-05-05', days: 5, leaveNeeded: 2 },
+      { start: '2027-05-08', end: '2027-05-09', days: 2, leaveNeeded: 0 },
+    ]);
+  });
+
+  it('일정 끝이 null 이거나 오늘보다 앞서면 빈 배열을 돌려준다', () => {
+    expect(breakHints({ today, ...cal006, scheduleEnd: null })).toEqual([]);
+    expect(breakHints({ today, ...cal006, scheduleEnd: '2027-04-30' })).toEqual([]);
+  });
+});
