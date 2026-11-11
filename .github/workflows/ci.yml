@@ -1,4 +1,5 @@
 # ADR-0004 7절의 CIC 셋(CIC-0001 analyze, CIC-0002 test, CIC-0005 acceptance toy-venture-go)을 돌린다.
+# toy-lite-forced 에픽을 main 에 합치며 ADR-0002 의 CIC-0003 acceptance 와 ADR-0003 의 CIC-0004 acceptance toy-lite-forced 를 더했다.
 # acceptance 는 비필수 체크라 브랜치 보호의 필수 체크에 넣지 않는다.
 # analyze·test 명령은 ultra.config.json 의 gates 와 글자 그대로 같아야 한다.
 name: CI
@@ -80,3 +81,43 @@ jobs:
           include-hidden-files: true
           # 디렉터리가 없어 보고 파일이 없을 때도 job 을 실패시키지 않는다.
           if-no-files-found: warn
+
+  acceptance:
+    name: CIC-0003 acceptance
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: ${{ runner.environment == 'github-hosted' }}
+      - run: flutter pub get
+      - run: flutter test --tags acceptance --file-reporter json:.dart_tool/ultra-acceptance-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ultra-acceptance-report
+          path: .dart_tool/ultra-acceptance-report.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  acceptance_toy_lite_forced:
+    name: CIC-0004 acceptance toy-lite-forced
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: ${{ runner.environment == 'github-hosted' }}
+      - run: flutter pub get
+      - run: flutter test --tags acceptance --file-reporter json:.dart_tool/ultra-acceptance-toy-lite-forced-report.json test/acceptance/toy_lite_forced
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ultra-acceptance-toy-lite-forced-report
+          path: .dart_tool/ultra-acceptance-toy-lite-forced-report.json
+          include-hidden-files: true
+          if-no-files-found: ignore
