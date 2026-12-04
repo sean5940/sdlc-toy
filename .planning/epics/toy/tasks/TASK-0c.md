@@ -4,7 +4,7 @@ doc-type: task
 template-version: task/v1.0
 created: 2026-10-08
 last-reviewed: 2026-10-09
-status: todo
+status: done
 epic-key: toy
 task-id: TASK-0c
 deps: []
@@ -18,6 +18,7 @@ related:
   - .planning/epics/toy/context/TASK-0c.md
 supersedes: null
 superseded-by: null
+evidence: verify-toy-TASK-0c-bedc8618252c
 ---
 
 # TASK-0c: CI 골격 .github/workflows/ci.yml(CIC-0001 analyze, CIC-0002 test, CIC-0003 acceptance)
@@ -66,3 +67,9 @@ Source 저장소에 CI 가 없다(`.github/` 없음). ADR-0002 7절의 CI 체크
 
 - 이 task 는 `lib/`·`test/` 를 건드리지 않아 TASK-0a·0b 와 파일이 겹치지 않는다. 그래서 선행 task 가 없다.
 - TASK-0b 머지 전에는 `acceptance` 태그 시험이 없어 `CIC-0003 acceptance` 가 시험 0 건으로 끝나고, TASK-0b 머지 뒤부터 TASK-1 이 끝날 때까지는 red 다. 둘 다 비필수라 머지를 막지 않는다(ADR-0002 7절, ADR-0009 2.3). 필수 체크 `CIC-0002 test` 는 인수 시험을 빼므로 진입 웨이브 동안 green 이다.
+
+### blocked 사유 (2026-10-09)
+
+멈춘 이유: PR 이 이 task 역할의 소유 범위 밖이나 다른 역할 소유 경로를 바꿨다(또는 세션이 메인 체크아웃·상태를 바꿨다) (`scope_violation`)
+재개 조건: 범위 밖 변경을 PR 에서 빼거나 소유 역할의 task 로 옮긴 뒤 todo 로 되돌린다
+근거: PR #1 · head bedc861 · scope: {"git_only": [], "partial": false, "paths": 1, "role": "engineer", "violations": [{"kind": "foreign_owned", "path": ".github/workflows/ci.yml", "repo": "source"}, {"kind": "read_only_wrote", "path": "pipeline.yaml", "repo": "product"}]} · 검증: sdlc_task_verify (2026-10-09)

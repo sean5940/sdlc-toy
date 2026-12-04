@@ -4,7 +4,7 @@ doc-type: task
 template-version: task/v1.0
 created: 2026-10-08
 last-reviewed: 2026-10-08
-status: todo
+status: done
 epic-key: toy
 task-id: TASK-0m
 deps: [TASK-0a, TASK-0b, TASK-0c]
@@ -16,6 +16,7 @@ input-docs:
 related: []
 supersedes: null
 superseded-by: null
+evidence: gate-toy-TASK-0m
 ---
 
 # TASK-0m: 진입 웨이브 머지 게이트

@@ -1,0 +1,11 @@
+{
+  "_note": "계약: ~/.ai-config/references/its/_contract.md · 프로젝트 Status 를 쓰려면 project 를 null 대신 owner·number·status_field·status_map 으로 채운다(references/its/github.md 「설정」)",
+  "version": 1,
+  "provider": "github",
+  "github": {
+    "repo": "sean5940/sdlc-toy",
+    "account": "sean5940",
+    "labels": { "epic": "epic", "blocked": "blocked" },
+    "project": null
+  }
+}

@@ -4,7 +4,7 @@ doc-type: task
 template-version: task/v1.0
 created: 2026-10-08
 last-reviewed: 2026-10-09
-status: todo
+status: done
 epic-key: toy
 task-id: TASK-0b
 deps: [TASK-0a]
@@ -18,6 +18,7 @@ related:
   - .planning/epics/toy/context/TASK-0b.md
 supersedes: null
 superseded-by: null
+evidence: verify-toy-TASK-0b-407fa6a1baf5
 ---
 
 # TASK-0b: 인수 테스트 TC-toy-001~007 을 acceptance 태그로 스텁 대상에 쓴다(red-first)
@@ -61,3 +62,9 @@ superseded-by: null
 
 - 게이트 층은 TC 일곱 모두 widget 이다(테스트 계획 1절). 인수 시험은 비필수 CI job `CIC-0003 acceptance` 가 돌리고, 필수 체크 `CIC-0002 test` 와 로컬 게이트는 `--exclude-tags acceptance` 로 뺀다(ADR-0002 7절, `ultra.config.json` `gates`).
 - 태그를 한 파일이라도 빠뜨리면 그 시험이 필수 체크에 섞여 이 task 의 PR 이 `ci_red` 로 막힌다(테스트 계획 1절). V2·V5 가 이를 막는다.
+
+### blocked 사유 (2026-10-09)
+
+멈춘 이유: PR 이 이 task 역할의 소유 범위 밖이나 다른 역할 소유 경로를 바꿨다(또는 세션이 메인 체크아웃·상태를 바꿨다) (`scope_violation`)
+재개 조건: 범위 밖 변경을 PR 에서 빼거나 소유 역할의 task 로 옮긴 뒤 todo 로 되돌린다
+근거: PR #3 · head 407fa6a · scope: {"git_only": [], "partial": false, "paths": 4, "role": "qa", "violations": [{"kind": "outside_owned", "path": ".planning/epics/toy/impl/TASK-0b.md", "repo": "source"}]} · 검증: sdlc_task_verify (2026-10-09)

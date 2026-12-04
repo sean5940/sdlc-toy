@@ -4,7 +4,7 @@ doc-type: task
 template-version: task/v1.0
 created: 2026-10-08
 last-reviewed: 2026-10-09
-status: todo
+status: done
 epic-key: toy
 task-id: TASK-0a
 deps: []
@@ -18,6 +18,7 @@ related:
   - .planning/epics/toy/context/TASK-0a.md
 supersedes: null
 superseded-by: null
+evidence: verify-toy-TASK-0a-886bb0d70c49
 ---
 
 # TASK-0a: ADR-0001 6절 인터페이스 스텁과 기존 화면 이름 옮기기
@@ -63,3 +64,9 @@ superseded-by: null
 
 - 기존 앱에는 감소 버튼이 없다. ADR-0001 6절과 화면 명세 4절은 감소 버튼과 그 Key 를 요구하므로 이 task 가 Key 를 단 감소 버튼 자리를 만들고 동작은 TASK-1 이 채운다. PRD 용어집과 화면 명세는 감소 버튼을 "기존" 으로 적었으나 Source 에는 없었다. 상류와 Source 의 차이이고 이 계획은 ADR-0001 6절을 따른다.
 - 기존 증가 버튼은 FloatingActionButton 이다. ADR-0001 N 절("기존 위젯 종류가 다르면 종류는 그대로 두고 Key 만 단다")에 따라 IconButton 으로 바꾸지 않는다.
+
+### blocked 사유 (2026-10-09)
+
+멈춘 이유: PR 이 이 task 역할의 소유 범위 밖이나 다른 역할 소유 경로를 바꿨다(또는 세션이 메인 체크아웃·상태를 바꿨다) (`scope_violation`)
+재개 조건: 범위 밖 변경을 PR 에서 빼거나 소유 역할의 task 로 옮긴 뒤 todo 로 되돌린다
+근거: PR #2 · head 5ca6a68 · scope: {"git_only": [], "partial": false, "paths": 6, "role": "engineer", "violations": [{"kind": "read_only_wrote", "path": "pipeline.yaml", "repo": "product"}]} · 검증: sdlc_task_verify (2026-10-09)

@@ -4,7 +4,7 @@ doc-type: task
 template-version: task/v1.0
 created: 2026-10-08
 last-reviewed: 2026-10-09
-status: todo
+status: done
 epic-key: toy
 task-id: TASK-1
 deps: [TASK-0a, TASK-0m]
@@ -20,6 +20,7 @@ related:
   - .planning/epics/toy/context/TASK-1.md
 supersedes: null
 superseded-by: null
+evidence: verify-toy-TASK-1-7ea0046125ce-r1
 ---
 
 # TASK-1: 카운터 화면 되돌리기 버튼과 CounterController 동작 구현
@@ -76,3 +77,22 @@ superseded-by: null
 - REQ 셋·NFR 하나·화면 하나가 같은 두 파일(`counter_controller.dart`·`counter_screen.dart`)의 몇 줄이라 task 하나로 묶었다. 따로 나누면 각각 1 commit 보다 작고 같은 파일 때문에 직렬이 되어 병렬 이득이 없다.
 - 감소 버튼 동작은 승인된 REQ 가 아니라 ADR-0001 6절(`decrement()`)과 화면 명세 4절(감소 버튼 Key)이 요구한다. Source 에 감소 버튼이 없었으므로(TASK-0a N 절) 이 task 가 ADR 시그니처대로 채운다. 감소의 음수 동작을 바꾸지 않는다는 PRD 5절과 어긋나지 않는다.
 - risk 는 NFR 구현과 ADR 로 결정된 REQ 구현이라 high 로 적었다.
+
+### blocked 사유 (2026-10-09)
+
+멈춘 이유: PR head 의 테스트 실행 환경 잠금 해시가 진입 웨이브 해제 때 저장한 해시와 다르다 (`lock_changed`)
+재개 조건: 잠금 집합(dart_test.yaml·flutter_test_config.dart·pubspec dev_dependencies·analysis_options.yaml·build.yaml·ultra.config.json) 변경을 PR 에서 되돌린 뒤 todo 로 되돌린다
+근거: PR #4 · head 53e8046 · lock: {"changes": [{"change": "added", "path": "dart_test.yaml"}, {"change": "added", "path": "test/acceptance/flutter_test_config.dart"}], "hash": "08d24712bba8c3eab6c5aafecbc1da0f9dd28b67e35e02455cfe57cd974625f2", "status": "checked"} · 검증: sdlc_task_verify (2026-10-09)
+
+### blocked 사유 (2026-10-09)
+
+멈춘 이유: 이 task 의 TC 실행 수가 테스트 계획 배정(TC 하나에 테스트 하나)과 다르거나 skip 이 있거나 red 다 (`tc_mismatch`)
+재개 조건: TC 이름 앞머리·skip·실패를 고친 커밋을 PR 브랜치에 올린 뒤 todo 로 되돌린다
+근거: PR #4 · head 53e8046 · tests: {"assigned": ["TC-toy-001", "TC-toy-002", "TC-toy-003", "TC-toy-004", "TC-toy-005", "TC-toy-006", "TC-toy-007"], "counts": {"TC-toy-001": {"run": 1, "skipped": 0}, "TC-toy-002": {"run": 1, "skipped": 0}, "TC-toy-003": {"run": 1, "skipped": 0}, "TC-toy-004": {"run": 1, "skipped": 0}, "TC-toy-005": {"run": 1, "skipped": 0}, "TC-toy-006": {"run": 1, "skipped": 0}, "TC-toy-007": {"run": 6, "skipped": … · 검증: sdlc_task_verify (2026-10-09)
+
+### S5 되돌림 1회차 (2026-10-09)
+
+다시 연 이유: S5 가 이 task 의 TC 로 결함을 재현했다. L0 가 done 에서 todo 로 다시 열었다
+고칠 결함: DEF-toy-001
+고칠 것: 실패 TC TC-toy-002, TC-toy-003, TC-toy-004, TC-toy-005, TC-toy-006 가 통과하도록 구현을 고친다. 인수 테스트와 테스트 실행 환경은 잠금 대상이라 고치지 않는다
+근거: 상태 디렉토리 `stages/<epic>/S5.back-edge.json` · sha256 앞 12자 3f375b783375
